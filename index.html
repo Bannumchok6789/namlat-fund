@@ -42,6 +42,7 @@ $('nav').innerHTML=titles.map((s,j)=>btn('<svg viewBox="0 0 24 24"><path d="'+pa
 $('year').innerHTML=Object.keys(db.y).map(y=>'<option value="'+y+'" '+(+y===Y?'selected':'')+'>ปี '+y+'</option>').join('');
 if(offline)$('demo').textContent='โหมดทดลอง • ใช้ข้อมูลสมมติเท่านั้น';
 $('title').textContent=titles[T]+(T===1||T===5?'':' ปี '+Y)+(closed?' • ปิดปีแล้ว':'');
+document.querySelector('main>.panel').hidden=T===6;if(T===6)return contracts();
 $('hero').innerHTML=T===0||T===4?'<div class=grid>'+[['เงินต้นรวม',v,'วงเงิน 1,000,000 บาท'],['วงเงินคงเหลือ',1e6-v,a.length+' ราย รวมรายการร่าง'],['ดอกเบี้ยทั้งปี',v*.09,'อัตรา 9% ต่อปี'],['ยอดรับชำระ',p+i,'เงินต้นและดอกเบี้ย']].map(x=>'<article><small>'+x[0]+' (บาท)</small><strong>'+money(x[1])+'</strong><small>'+x[2]+'</small></article>').join('')+'</div><div class=pair><article><h2>การบันทึกรับชำระ</h2><div class=row style="margin-top:16px;gap:24px"><div class=ring style="background:conic-gradient(#099780 '+pc+'%,#e9eff3 0)"><b>'+pc+'%</b></div><div>รับชำระแล้ว　<b>'+paid.length+' ราย</b><br>ยังไม่บันทึก　<b>'+(a.length-paid.length)+' ราย</b><small>เฉพาะดอกเบี้ย '+paid.filter(r=>!r.pay.principal).length+' ราย</small></div></div></article><article><h2>การจัดสรรวงเงิน</h2><div class=bar><div style="width:'+v/10000+'%"></div></div><small>จัดสรรแล้ว '+(v/10000).toFixed(1)+'%　•　สมาชิก '+Object.keys(db.m).length+' คน</small><p>รับเงินต้น '+money(p)+'　 /　ดอกเบี้ย '+money(i)+'</p>'+btn('ตรวจรายการที่ยังไม่พร้อม ('+a.filter(todo).length+')','review()')+'</article></div>':'';
 $('sub').textContent=['รายการเงินกู้','สมาชิกทั้งหมด','จัดสรรเงินกู้','รับเงินปีละครั้ง','เงินต้นและดอกเบี้ย','ล่าสุด 30 รายการ'][T];
 $('filter').hidden=T===1||T===5;$('search').hidden=T===5;
@@ -73,4 +74,4 @@ modal('สมาชิก '+esc(p[0]),['','ชื่อและนามสก�
 function dates(){modal('วันที่ร่วมทั้งปี',field('วันทำสัญญา / เริ่มชำระ','s',year().s,'date')+field('ครบกำหนด','e',year().e,'date'),f=>send({k:'dates',...f}))}
 function pay(i){let r=rows()[i];modal('รับชำระ • '+nameOf(r.id),field('วันที่รับ','d','','date')+'<select name=type><option value=interest>ดอกเบี้ย '+money(r.v*.09)+'</option><option value=full>ทั้งหมด '+money(r.v*1.09)+'</option></select><small>บันทึกได้ครั้งเดียวและล็อกยอดเงินกู้</small>',f=>confirm('ยืนยันรับเงิน '+money(f.type==='full'?r.v*1.09:r.v*.09)+' บาท วันที่ '+dt(f.d)+'?')&&send({k:'pay',id:r.id,...f}))}
 function closeYear(){if(confirm('ปิดปีและล็อกรายการทั้งหมด?'))send({k:'close'})}
-</script><script src="pin.js"></script></body></html>
+</script><script src="contracts.js"></script><script src="pin.js"></script></body></html>
