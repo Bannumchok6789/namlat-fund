@@ -1,0 +1,81 @@
+// Add as a separate Pin.gs file inside the existing bound project.
+// Only doPost receives data from the anonymous web app.
+function pinRandom_(){return (Utilities.getUuid()+Utilities.getUuid()).replace(/-/g,'')}
+function pinHash_(key,value){
+ return Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(value,key))
+}
+function pinEqual_(a,b){
+ if(!a||!b||a.length!==b.length)return false;
+ let n=0;for(let i=0;i<a.length;i++)n|=a.charCodeAt(i)^b.charCodeAt(i);return n===0
+}
+function doPost(e){
+ const reply=o=>ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+ if(!e||!e.postData||e.postData.contents.length>6000)return reply({error:'DENIED'});
+ const lock=LockService.getScriptLock();
+ if(!lock.tryLock(8000))return reply({error:'BUSY'});
+ try{
+ const q=JSON.parse(e.postData.contents),p=PropertiesService.getScriptProperties(),s=JSON.parse(p.getProperty('PIN_STATE')||'{}'),now=Date.now();
+ if(!s.key||!s.pin||!p.getProperty('owner')||Session.getEffectiveUser().getEmail()!==p.getProperty('owner'))return reply({error:'SETUP'});
+ const hash=x=>pinHash_(s.key,x),save=()=>p.setProperty('PIN_STATE',JSON.stringify(s)),valid=x=>typeof x==='string'&&/^\d{6}$/.test(x);
+
+ if(q.op==='login'||q.op==='change'){
+ if(s.block>now)return reply({error:'LOCKED'});
+ if(!valid(q.pin)||!pinEqual_(s.pin,hash('pin'+q.pin))){
+ s.fails=(s.fails||0)+1;
+ if(s.fails>=5){s.block=now+900000;s.fails=0}
+ save();return reply({error:s.block>now?'LOCKED':'PIN'})
+ }
+ delete s.device;delete s.block;s.fails=0;
+ if(q.op==='change'){
+ if(!valid(q.next))return reply({error:'PIN'});
+ s.pin=hash('pin'+q.next);delete s.session;save();return reply({changed:true})
+ }
+ const token=pinRandom_();s.session=hash('token'+token);s.expires=now+1800000;save();
+ return reply({token})
+ }
+ if(typeof q.token!=='string'||!s.expires||!pinEqual_(s.session,hash('token'+q.token))||now>=s.expires)return reply({error:'SESSION'});
+ if(q.op==='logout'){delete s.session;save();return reply({out:true})}
+ if(q.op!=='data')return reply({error:'DENIED'});
+ s.expires=now+1800000;save();
+ return reply({db:pinData_(q.action,q.rev)})
+ }catch(err){
+ const msg=String(err.message||'');
+ return reply({error:'DATA',message:/^[ก-๙0-9 %•]+$/.test(msg)?msg:'ตรวจการตั้งค่า GAS และสิทธิ์ของชีต'})
+ }finally{lock.releaseLock()}
+}
+function pinData_(a,rev){
+ const {owner,id}=PropertiesService.getScriptProperties().getProperties();
+ const tables=Sheets.Spreadsheets.Values.batchGet(id,{ranges:names_.map(t=>t+'!A2:J'),valueRenderOption:'UNFORMATTED_VALUE'}).valueRanges.map(x=>x.values||[]);
+ let db=parse_(tables);
+ db.rev=Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,JSON.stringify(tables)));
+ if(!a)return db;
+ if(db.rev!==rev)throw Error('ข้อมูลเปลี่ยนแล้ว ให้โหลดหน้าใหม่');
+ if(!['new','dates','save','remove','member','pay','close'].includes(a.k)||!Number.isInteger(a.y))throw Error('คำสั่งไม่ถูกต้อง');
+ const ids=Object.fromEntries(SpreadsheetApp.openById(id).getSheets().map(t=>[t.getName(),t.getSheetId()]));
+ const requests=[],y=db.y[a.y],old=y.rows.find(r=>r.id===a.id),key=old?.key;
+ function write(i,row,values){
+ let sheetId=ids[names_[i]],rows=[{values:values.map(v=>({userEnteredValue:{[typeof v==='number'?'numberValue':'stringValue']:v}}))}],fields='userEnteredValue';
+ requests.push(row<0?{appendCells:{sheetId,rows,fields}}:{updateCells:{start:{sheetId,rowIndex:row+1,columnIndex:0},rows,fields}})
+ }
+ function remove(i,index){requests.push({deleteDimension:{range:{sheetId:ids[names_[i]],dimension:'ROWS',startIndex:index+1,endIndex:index+2}}})}
+ function loan(r,yr,index){
+ r.key=r.key||'L'+yr+'-'+Utilities.getUuid().slice(0,10);
+ write(2,index,[r.key,yr,r.id,r.n,r.v,.09,r.v*9/100,r.v*109/100,r.flag?'ตรวจยอด':'ยืนยันแล้ว',r.other||''])
+ }
+ const before=old?.v||0;
+ apply_(db,a);
+ if(a.k==='new'){write(1,-1,[a.y+1,1000000,.09,'','','ร่าง']);db.y[a.y+1].rows.forEach(r=>loan(r,a.y+1,-1))}
+ if(['close','dates'].includes(a.k))write(1,tables[1].findIndex(x=>+x[0]===a.y),[a.y,1000000,.09,y.s,y.e,y.closed?'ปิดปี':'เปิดปี']);
+ if(a.k==='member'){let p=a.p;write(0,tables[0].findIndex(x=>x[0]===p[0]),[p[0],p[1],p[2],+p[4],p[5],p[6]])}
+ const r=y.rows.find(x=>x.id===a.id);
+ if(a.k==='pay')write(4,-1,[key,a.d,a.type==='full'?'ทั้งหมด':'เฉพาะดอกเบี้ย',r.pay.principal,r.pay.interest,Utilities.getUuid()]);
+ if(['remove','save'].includes(a.k)){
+ let index=tables[2].findIndex(x=>x[0]===key);
+ if(a.k==='remove')remove(2,index);else loan(r,a.y,index);
+ for(let j=tables[3].length-1;j>=0;j--)if(tables[3][j][0]===key)remove(3,j);
+ if(r)r.g.forEach((v,j)=>write(3,-1,[r.key,j+1,v]))
+ }
+ write(5,-1,[Utilities.formatDate(new Date(),'Asia/Bangkok','yyyy-MM-dd HH:mm:ss'),a.k,key||r?.key||a.p?.[0]||String(a.y),'ปี '+a.y+(a.k==='save'?' • '+before+' → '+r.v:a.k==='pay'?' • '+(r.pay.principal+r.pay.interest):'')]);
+ Sheets.Spreadsheets.batchUpdate({requests},id)
+ return pinData_(null,null)
+}
