@@ -45,37 +45,211 @@ function doPost(e){
 }
 function pinData_(a,rev){
  const {owner,id}=PropertiesService.getScriptProperties().getProperties();
- const tables=Sheets.Spreadsheets.Values.batchGet(id,{ranges:names_.map(t=>t+'!A2:J'),valueRenderOption:'UNFORMATTED_VALUE'}).valueRanges.map(x=>x.values||[]);
- let db=parse_(tables);
+ const ids=Object.fromEntries(SpreadsheetApp.openById(id).getSheets().map(t=>[t.getName(),t.getSheetId()]));
+ const tab='FundDetails',tabs=ids[tab]===undefined?names_:[...names_,tab];
+ const tables=Sheets.Spreadsheets.Values.batchGet(id,{ranges:tabs.map(t=>t+'!A2:J'),valueRenderOption:'UNFORMATTED_VALUE'}).valueRanges.map(x=>x.values||[]);
+ tables[7]=tables[7]||[];
+ const copy=tables.slice(0,7);copy[2]=tables[2].map(row=>{const v=row.slice();v[5]=.09;return v});
+ let db=parse_(copy);
+ const paymentModes=new Map(tables[4].map(row=>[row[0],row[2]]));
+ for(const yr of Object.values(db.y))for(const r of yr.rows)if(r.pay){
+  const mode=paymentModes.get(r.key);
+  r.pay.type=mode==='ต้น 10% พร้อมดอกเบี้ย'?'ten':mode==='ทั้งหมด'?'full':mode==='เฉพาะดอกเบี้ย'?'interest':'unknown'
+ }
+ const details=new Map(tables[7].map(([key,json],i)=>[key,{json,i}]));
+ if(details.size!==tables[7].length)throw Error('ข้อมูลรายปีซ้ำ');
+ const get=key=>details.has(key)?JSON.parse(details.get(key).json):null;
+ for(const mid of Object.keys(db.m)){
+  const extra=get('m/'+mid);if(extra)db.m[mid].push(...extra);
+  for(const [yr,o] of Object.entries(db.y)){
+   const p=get(yr+'/'+mid);if(p){o.people=o.people||{};o.people[mid]=p}
+  }
+ }
+ for(const yr of Object.values(db.y))for(const r of yr.rows)r.terms=get('l/'+r.key);
+ for(const row of tables[2])if(+row[5]!==.09&&get('l/'+row[0])?.rate!==Math.round(row[5]*10000)/100)throw Error('ตรวจอัตราดอกเบี้ยเดิม');
  db.rev=Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,JSON.stringify(tables)));
+ setupBooks_(db);
+ const count=get('gsb/count');
+ if(count!==null){
+  let json='';
+  for(let j=0;j<count;j++)json+=get('gsb/data/'+j);
+  db.books.gsb=JSON.parse(json)
+ }
+ db.reports=get('bank/reports')||db.reports;
  if(!a)return db;
  if(db.rev!==rev)throw Error('ข้อมูลเปลี่ยนแล้ว ให้โหลดหน้าใหม่');
- if(!['new','dates','save','remove','member','pay','close'].includes(a.k)||!Number.isInteger(a.y))throw Error('คำสั่งไม่ถูกต้อง');
- const ids=Object.fromEntries(SpreadsheetApp.openById(id).getSheets().map(t=>[t.getName(),t.getSheetId()]));
- const requests=[],y=db.y[a.y],old=y.rows.find(r=>r.id===a.id),key=old?.key;
+ if(!['new','dates','save','remove','member','annual','approve','pay','close','report'].includes(a.k)||!Number.isInteger(a.y))throw Error('คำสั่งไม่ถูกต้อง');
+
+ const requests=[],y=db.books[a.bank]?.[a.y],old=y.rows.find(r=>r.id===a.id),key=old?.key;
  function write(i,row,values){
- let sheetId=ids[names_[i]],rows=[{values:values.map(v=>({userEnteredValue:{[typeof v==='number'?'numberValue':'stringValue']:v}}))}],fields='userEnteredValue';
+ let sheetId=ids[i===7?tab:names_[i]],rows=[{values:values.map(v=>({userEnteredValue:{[typeof v==='number'?'numberValue':'stringValue']:v}}))}],fields='userEnteredValue';
  requests.push(row<0?{appendCells:{sheetId,rows,fields}}:{updateCells:{start:{sheetId,rowIndex:row+1,columnIndex:0},rows,fields}})
  }
  function remove(i,index){requests.push({deleteDimension:{range:{sheetId:ids[names_[i]],dimension:'ROWS',startIndex:index+1,endIndex:index+2}}})}
  function loan(r,yr,index){
  r.key=r.key||'L'+yr+'-'+Utilities.getUuid().slice(0,10);
- write(2,index,[r.key,yr,r.id,r.n,r.v,.09,r.v*9/100,r.v*109/100,r.flag?'ตรวจยอด':'ยืนยันแล้ว',r.other||''])
+ write(2,index,[r.key,yr,r.id,r.n,r.v,(r.terms?.rate??9)/100,interest_(r),r.v+interest_(r),r.flag?'ตรวจยอด':r.terms?.approved?'อนุมัติแล้ว':'ร่าง',r.other||''])
  }
  const before=old?.v||0;
- apply_(db,a);
- if(a.k==='new'){write(1,-1,[a.y+1,1000000,.09,'','','ร่าง']);db.y[a.y+1].rows.forEach(r=>loan(r,a.y+1,-1))}
- if(['close','dates'].includes(a.k))write(1,tables[1].findIndex(x=>+x[0]===a.y),[a.y,1000000,.09,y.s,y.e,y.closed?'ปิดปี':'เปิดปี']);
+ function put(k,v){
+  const json=JSON.stringify(v);if(details.get(k)?.json===json)return;
+  if(ids[tab]===undefined){
+   let n=1;while(Object.values(ids).includes(n))n++;ids[tab]=n;
+   requests.push({addSheet:{properties:{sheetId:n,title:tab}}});
+   write(7,-1,['รหัสอ้างอิง','รายละเอียด'])
+  }
+  write(7,details.get(k)?.i??-1,[k,json])
+ }
+ bankChange_(db,a);
+ if(a.k==='report')put('bank/reports',db.reports);
+ if(a.bank==='gsb'||a.k==='member'){
+  const json=JSON.stringify(db.books.gsb);
+  const count=Math.ceil(json.length/20000);
+  put('gsb/count',count);
+  for(let j=0;j<count;j++)put('gsb/data/'+j,json.slice(j*20000,j*20000+20000))
+ }
+ if(['annual','member'].includes(a.k)){
+  const mid=a.p[0];if(a.k==='member')put('m/'+mid,a.p.slice(7));
+  for(const [yr,o] of Object.entries(db.y))if(o.people?.[mid])put(yr+'/'+mid,o.people[mid])
+ }
  if(a.k==='member'){let p=a.p;write(0,tables[0].findIndex(x=>x[0]===p[0]),[p[0],p[1],p[2],+p[4],p[5],p[6]])}
+ if(a.bank==='baac'){
+ if(a.k==='new'){write(1,-1,[a.y+1,1000000,.09,'','','ร่าง']);db.y[a.y+1].rows.forEach(r=>{loan(r,a.y+1,-1);if(r.terms)put('l/'+r.key,r.terms)})}
+ if(['close','dates'].includes(a.k))write(1,tables[1].findIndex(x=>+x[0]===a.y),[a.y,1000000,.09,y.s,y.e,y.closed?'ปิดปี':'เปิดปี']);
  const r=y.rows.find(x=>x.id===a.id);
- if(a.k==='pay')write(4,-1,[key,a.d,a.type==='full'?'ทั้งหมด':'เฉพาะดอกเบี้ย',r.pay.principal,r.pay.interest,Utilities.getUuid()]);
+ if(a.k==='approve'){loan(r,a.y,tables[2].findIndex(x=>x[0]===key));put('l/'+key,r.terms)}
+ if(a.k==='pay')write(4,-1,[key,a.d,a.type==='full'?'ทั้งหมด':a.type==='ten'?'ต้น 10% พร้อมดอกเบี้ย':'เฉพาะดอกเบี้ย',r.pay.principal,r.pay.interest,Utilities.getUuid()]);
  if(['remove','save'].includes(a.k)){
  let index=tables[2].findIndex(x=>x[0]===key);
- if(a.k==='remove')remove(2,index);else loan(r,a.y,index);
+ if(a.k==='remove')remove(2,index);else {loan(r,a.y,index);put('l/'+r.key,r.terms)}
  for(let j=tables[3].length-1;j>=0;j--)if(tables[3][j][0]===key)remove(3,j);
  if(r)r.g.forEach((v,j)=>write(3,-1,[r.key,j+1,v]))
  }
- write(5,-1,[Utilities.formatDate(new Date(),'Asia/Bangkok','yyyy-MM-dd HH:mm:ss'),a.k,key||r?.key||a.p?.[0]||String(a.y),'ปี '+a.y+(a.k==='save'?' • '+before+' → '+r.v:a.k==='pay'?' • '+(r.pay.principal+r.pay.interest):'')]);
+ }
+ write(5,-1,[Utilities.formatDate(new Date(),'Asia/Bangkok','yyyy-MM-dd HH:mm:ss'),a.k,key||y.rows.find(x=>x.id===a.id)?.key||a.id||a.p?.[0]||String(a.y),(a.bank==='gsb'?'ออมสิน ':'ธ.ก.ส. ')+'ปี '+a.y+(a.k==='save'?' • '+before+' → '+y.rows.find(x=>x.id===a.id).v:a.k==='pay'?' • '+(old.pay.principal+old.pay.interest):'')]);
  Sheets.Spreadsheets.batchUpdate({requests},id)
  return pinData_(null,null)
+}
+
+function iso_(s){return typeof s==='string'&&/^\d{4}-\d\d-\d\d$/.test(s)&&isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s}
+function age_(dob,s){return iso_(dob)&&iso_(s)?+s.slice(0,4)-dob.slice(0,4)-(s.slice(5)<dob.slice(5)):null}
+function baseLoan_(r){return r.terms?.original??r.v}
+function balance_(r){return Math.round((r.v-(r.pay?.principal||0))*100)/100}
+function principal_(r,type){
+ if(type==='interest')return 0;
+ if(type==='full')return r.v;
+ if(type==='ten')return Math.min(r.v,Math.round(baseLoan_(r)*10)/100);
+ throw Error('เลือกวิธีชำระ')
+}
+function carry_(db,y,id){
+ const old=db.y[y-1]?.rows.find(x=>x.id===id);
+ if(!old?.pay||balance_(old)<=0)return null;
+ return {original:baseLoan_(old),fixed:old.pay.interest,rate:old.terms?.rate??9,balance:balance_(old)}
+}
+function interest_(r){
+ if(r.pay)return r.pay.interest;
+ const t=r.terms;if(t?.fixed!=null)return t.fixed;if(!t)return Math.round(r.v*9)/100;
+ const days=(Date.parse(t.end)-Date.parse(t.start))/86400000;
+ const year=+t.end.slice(0,4)===+t.start.slice(0,4)+1&&t.start.slice(5)===t.end.slice(5);
+ return Math.round(r.v*Math.round(t.rate*100)*(year?365:days)/36500)/100
+}
+function changeFund_(db,a){
+ const y=db.y[a.y],r=y.rows.find(z=>z.id===a.id);
+ const check=(ok,msg)=>{if(!ok)throw Error(msg)};
+ const person=id=>y.people?.[id]||db.m[id];
+ if(a.k==='member'||a.k==='annual'){
+  let p=a.p;
+  check(Array.isArray(p)&&p.length===17&&p.every(t=>typeof t==='string'&&t.length<=100)&&/^M\d+$/.test(p[0]),'ตรวจข้อมูลสมาชิก');
+  const old=db.m[p[0]];
+  check(!old||old[2]===p[2],'ห้ามเปลี่ยนเลขบัตรเดิม');
+  check(/^\d{13}$/.test(p[2])&&!Object.values(db.m).some(x=>x[2]===p[2]&&x[0]!==p[0]),'ตรวจเลขบัตรประชาชนซ้ำ');
+  check(['นาย','นาง','น.ส.'].includes(p[7])&&[5,8,9,11,12,13,14].every(j=>p[j].trim())&&/^\d{5}$/.test(p[15])&&/^0\d{8,9}$/.test(p[16]),'ตรวจชื่อ ที่อยู่ รหัสไปรษณีย์ และเบอร์โทร');
+  check(iso_(p[10])&&+p[10].slice(0,4)>=1800&&Date.parse(p[10])<=Date.now(),'ตรวจวันเกิด');
+  p[1]=p[7]+p[8]+' '+p[9];p[3]='';p[4]=String(+p[10].slice(0,4)+543);p[6]=old?.[6]||'';
+  if(a.k==='annual'){
+   check(old&&!y.closed&&!y.rows.some(x=>(x.snap||x.pay||x.terms?.approved)&&[x.id,...x.g].includes(p[0])),'ข้อมูลปีนี้ถูกล็อก');
+   y.people=y.people||{};y.people[p[0]]=p
+  }else{
+   if(old)for(const yr of Object.values(db.y)){
+    if(yr.rows.some(x=>[x.id,...x.g].includes(p[0]))){
+     yr.people=yr.people||{};if(!yr.people[p[0]])yr.people[p[0]]=old
+    }
+   }
+   db.m[p[0]]=p
+  }
+  return
+ }
+ if(a.k==='new'){
+  if(!a.empty)check(!y.rows.some(x=>x.terms?.approved&&!x.pay),'รับชำระรายการที่อนุมัติให้ครบก่อนยกยอด หรือเปิดปีว่าง');
+  apply_(db,a);
+  const next=db.y[a.y+1];
+  next.rows=a.empty?[]:next.rows.filter((x,i)=>balance_(y.rows[i])>0);
+  next.rows.forEach((x,i)=>{
+   x.n=i+1;
+   const c=carry_(db,a.y+1,x.id);
+   if(c){x.v=c.balance;x.terms={...c,start:'',end:'',approved:false}}
+  });return
+ }
+ check(!y.closed,'ปิดปีแล้ว');
+ if(a.k==='approve'){
+  const previous=db.y[a.y-1]?.rows.find(x=>x.id===a.id);
+  check(!previous?.terms?.approved||previous.pay,'กรุณาบันทึกการชำระปีก่อน');
+  const c=carry_(db,a.y,a.id);
+  check(!c||(r?.v===c.balance&&r.terms?.fixed===c.fixed&&r.terms?.original===c.original),'กรุณาบันทึกร่างใหม่ตามยอดยกมา');
+  check(r&&r.terms&&!r.terms.approved&&!r.flag&&!r.snap&&!r.pay&&r.g.length===2,'ตรวจรายการก่อนอนุมัติ');
+  const group=[r.id,...r.g].map(person);
+  check(group.every(p=>p?.[16]&&age_(p[10],r.terms.start)>0),'กรุณากรอกข้อมูลรายปีของผู้กู้และผู้ค้ำให้ครบ');
+  r.terms={...r.terms,approved:true,profiles:group};return
+ }
+ if(a.k==='save'||a.k==='remove')check(!r?.terms?.approved,'อนุมัติแล้ว');
+ if(a.k==='save'){
+  const {start,end,rate}=a;
+  check(iso_(start)&&iso_(end)&&+start.slice(0,4)+543===a.y&&end>start,'ตรวจวันกู้และครบกำหนด');
+  check(Number.isFinite(rate)&&rate>=0&&rate<=100&&Math.abs(Math.round(rate*100)-rate*100)<1e-7,'ตรวจอัตราดอกเบี้ย');
+  const c=carry_(db,a.y,a.id);
+  check(!c||(a.v===c.balance&&rate===c.rate),'ต้องใช้ยอดคงเหลือและอัตราปีแรก');
+  if(c&&!Number.isInteger(a.v)){
+   check(!r?.snap&&!r?.pay&&db.m[a.id]&&(!r?.flag||a.ok),'ตรวจรายการยกยอด');
+   check(Array.isArray(a.g)&&a.g.length===2&&new Set([a.id,...a.g]).size===3&&a.g.every(id=>Object.prototype.hasOwnProperty.call(db.m,id)),'ตรวจผู้ค้ำทั้งสองคน');
+   check(y.rows.reduce((sum,x)=>sum+(x===r?0:Math.round(x.v*100)),Math.round(a.v*100))<=100000000,'เกินวงเงิน');
+   const row=r||{id:a.id,n:1+Math.max(0,...y.rows.map(x=>x.n))};
+   if(!r)y.rows.push(row);
+   Object.assign(row,{v:a.v,g:a.g,flag:false})
+  }else apply_(db,a);
+  y.rows.find(x=>x.id===a.id).terms={...c,start,end,rate,approved:false};return
+ }
+ if(a.k==='pay'){
+  check(r?.terms?.approved&&a.d>=r.terms.start,'ต้องอนุมัติก่อนและตรวจวันที่รับเงิน');
+  const amount=interest_(r),principal=principal_(r,a.type);
+  apply_({...db,y:{...db.y,[a.y]:{...y,s:r.terms.start}}},{...a,type:a.type==='ten'?'interest':a.type});
+  r.pay={...r.pay,type:a.type,principal,interest:amount};return
+ }
+ apply_(db,a)
+}
+
+function setupBooks_(db){
+ if(!db.books){
+  db.books={baac:db.y,gsb:{2568:{rows:[]}}};
+  db.reports={baac:[],gsb:[]}
+ }
+}
+function bankChange_(db,a){
+ setupBooks_(db);
+ if(!['baac','gsb'].includes(a.bank)||!Number.isInteger(a.y)||!db.books[a.bank][a.y])throw Error('ตรวจธนาคารและปี');
+ if(a.k==='pay'&&a.type!==(a.bank==='baac'?'ten':'full'))throw Error('วิธีรับชำระไม่ตรงกับธนาคาร');
+ if(a.k==='report'){
+  const list=db.reports[a.bank];
+  if(typeof a.name!=='string'||!a.name.trim()||a.name.length>65||list.some(x=>x.name===a.name.trim())||list.length>=80||![1,2].includes(a.mode)||!Array.isArray(a.cols)||!a.cols.length||a.cols.length>7||!a.cols.every(i=>Number.isInteger(i)&&i>=2&&i<=8)||new Set(a.cols).size!==a.cols.length)throw Error('ตรวจชื่อและคอลัมน์รายงาน');
+  list.push({name:a.name.trim(),mode:a.mode,cols:a.cols});return
+ }
+ const book=db.books[a.bank];
+ if(a.k==='member'&&db.m[a.p?.[0]]){
+  for(const years of Object.values(db.books))for(const yr of Object.values(years)){
+   const id=a.p[0];
+   if(yr.rows.some(x=>[x.id,...x.g].includes(id))){
+    yr.people=yr.people||{};yr.people[id]=yr.people[id]||db.m[id]
+   }
+  }
+ }
+ changeFund_({...db,y:book},a)
 }

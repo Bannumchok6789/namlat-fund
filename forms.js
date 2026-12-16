@@ -1,0 +1,32 @@
+const todayTH=()=>new Date(Date.now()+25200000).toISOString().slice(0,10);
+function editMember(i,annual=false){
+ const id=Object.keys(db.m)[i],p=annual?member(id):db.m[id]||['M'+String(Math.max(0,...Object.keys(db.m).map(x=>+x.slice(1)))+1).padStart(3,'0')];
+ const old=String(p[1]||'').match(/^(นางสาว|นาง|นาย|น\.ส\.)\s*(\S+)\s+(.+)$/)||[],title=p[7]||(old[1]==='นางสาว'?'น.ส.':old[1]);
+ const info=['','','เลขประชาชน 13 หลัก','','','บ้านเลขที่','','','ชื่อ','นามสกุล','วันเดือนปีเกิด','หมู่','ตำบล','อำเภอ','จังหวัด','รหัสไปรษณีย์','โทรศัพท์'];
+ const fields=[7,8,9,10,4,2,16,5,11,12,13,14,15].map(j=>{
+ if(j===7)return '<label>คำนำหน้า<select name="7" required><option value="">เลือก</option>'+['นาย','นาง','น.ส.'].map(t=>'<option '+(t===title?'selected':'')+'>'+t+'</option>').join('')+'</select></label>';
+ if(j===4)return '<label>อายุวันนี้<input id=ageToday readonly></label>';
+ return field(info[j],j,p[j]||(j===8?old[2]:j===9?old[3]:''),j===10?'date':'text').replace(' required ',j===2&&id?' readonly ':' required ')
+ }).join('');
+ modal((annual?'แก้เฉพาะปี '+Y:id?'ทะเบียนกลาง':'เพิ่มสมาชิกกลาง')+' • '+esc(p[0]),'<small>'+(annual?'ใช้กับปีที่เลือกเท่านั้น':'รายการกู้เดิมเก็บข้อมูลแยกตามปี')+'</small><div class=details>'+fields+'</div>'+Object.entries(db.y).filter(([y,o])=>id&&o.rows.some(x=>x.id===id||x.g.includes(id))).map(([y,o])=>'<small>'+y+' • กู้ '+money(o.rows.find(x=>x.id===id)?.v||0)+' • ค้ำ '+o.rows.filter(x=>x.g.includes(id)).map(x=>esc((o.people?.[x.id]||db.m[x.id])[1])).join(', ')+'</small>').join(''),f=>{
+ const v=Array.from({length:17},(_,j)=>(f[j]||'').trim());v[0]=p[0];v[16]=v[16].replace(/[- ]/g,'');send({k:annual?'annual':'member',p:v})
+ });
+ const dob=$('form').elements.namedItem('10');dob.max=todayTH();dob.oninput=()=>$('ageToday').value=age_(dob.value,todayTH())??(p[4]?'ปีเกิด '+p[4]:'');dob.oninput()
+}
+function edit(i){
+ const r=rows()[i],t=r?.terms||{};
+ modal('จัดสรรเงินกู้ • '+Y,(r?nameOf(r.id):'<label>ผู้กู้จากทะเบียนกลาง<select required name=id>'+opts('',rows().map(x=>x.id))+'</select></label>')+'<div class=details>'+field('เงินต้น (บาท)','v',r?.v,'number')+field('ดอกเบี้ยต่อปี (%)','rate',t.rate??9,'number').replace('required','required step=".01" min="0" max="100"')+field('วันที่กู้','start',t.start||year().s,'date')+field('ครบกำหนดชำระ','end',t.end||year().e,'date')+[0,1].map(j=>'<label>ผู้ค้ำ '+(j+1)+'<select required name=g'+j+'>'+opts(r?.g[j],[r?.id])+'</select></label>').join('')+'</div><p id=calc></p><small>ครบปีคิดตามอัตรารายปี ระยะอื่นคิดวันจริงหาร 365</small>'+(r?.flag?'<label><input type=checkbox name=ok required> ตรวจยอดต่าง '+money(r.other)+' บาทแล้ว</label>':'')+(r&&Y>2568?'<button type=button onclick="removeDraft('+i+')">ลบร่างปีนี้</button>':''),f=>send({k:'save',id:r?.id||f.id,v:+f.v,rate:+f.rate,start:f.start,end:f.end,g:[f.g0,f.g1],ok:!!f.ok}));
+ const calc=()=>{
+ const form=$('form'),c=carry_(db,Y,r?.id||form.elements.namedItem('id')?.value);
+ const amount=form.elements.namedItem('v'),rate=form.elements.namedItem('rate');
+ if(c){amount.value=c.balance;rate.value=c.rate;amount.step='0.01'}
+ else if(amount.readOnly){amount.value='';rate.value=9;amount.step='1'}
+ amount.readOnly=rate.readOnly=!!c;
+ $('calc').nextElementSibling.textContent=c?'ยกยอดจากปีก่อน • คิดต้น 10% จาก '+money(c.original)+' บาท และจ่ายดอกเบี้ยเท่าปีแรก':'ครบปีคิดตามอัตรารายปี ระยะอื่นคิดวันจริงหาร 365';
+ const f=Object.fromEntries(new FormData(form)),v=+f.v,z=interest_({v,terms:{...f,...c,rate:+f.rate}});$('calc').textContent=v&&isFinite(z)&&f.end>f.start?'ดอกเบี้ย '+money(z)+' • ชำระงวดนี้ '+money(principal_({v,terms:c},payKind())+z)+' บาท':'กรอกเงินต้นและระยะเวลากู้'};
+ $('form').addEventListener('input',calc);$('box').addEventListener('close',()=>$('form').removeEventListener('input',calc),{once:true});calc()
+}
+function approveLoan(i){
+ const r=rows()[i],t=r.terms;
+ modal('อนุมัติเงินกู้เลขที่ '+r.n,'<p>'+nameOf(r.id)+' • '+money(r.v)+' บาท</p><p>ผู้ค้ำ '+r.g.map(nameOf).join(' และ ')+'</p><p>'+dt(t.start)+' ถึง '+dt(t.end)+'</p><p>'+t.rate+'% ต่อปี • ดอกเบี้ย '+money(interest_(r))+' บาท</p><strong>ชำระงวดนี้ '+money(principal_(r,payKind())+interest_(r))+' บาท</strong><label><input type=checkbox required> ยืนยันอนุมัติและล็อกข้อมูลสัญญา</label>',()=>send({k:'approve',id:r.id}))
+}

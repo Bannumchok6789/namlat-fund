@@ -1,10 +1,71 @@
 <!doctype html><html lang=th><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>บ้านน้ำลัด • ทะเบียนเงินกู้</title>
 <style>
+#actions{display:flex;gap:5px;flex-wrap:wrap}
+@media print{#actions{display:none!important}}
+</style><style>
+.ten .payer{height:13mm;min-width:42mm}
+.ten .payer:after{content:"";display:block;margin:6mm 2mm 0;border-bottom:1px dotted #526272}
+table.ten th:last-child{text-align:center}
+#tenPrint{display:none}
+@page receipts{size:A4 landscape;margin:12mm}
+@media print{
+body:has(#tenPrint)>:not(#tenPrint){display:none!important}
+body:has(#tenPrint),#tenPrint{display:block!important;page:receipts;margin:0;padding:0;background:white}
+.receiptPage{height:185mm;display:flex;flex-direction:column;break-after:page}
+.receiptPage:last-child{break-after:auto}
+.receiptPage .reportSign{margin-top:auto;padding:4mm 0 0;line-height:1.75}
+.receiptPage h2{text-align:center;font-size:16pt;line-height:1.4;margin:0;border-bottom:3px double #b69b66;padding-bottom:2mm}
+.receiptPage h2 small{display:block;font-size:11pt;color:#07594e}
+.receiptPage p{font-size:10pt;margin:2mm 0}
+.receiptPage .ten{margin:0;table-layout:fixed}
+.receiptPage .ten :is(th,td){font-size:10pt;white-space:normal;padding:1mm;line-height:1.3;overflow-wrap:anywhere}
+.receiptPage th:first-child{width:14mm}
+.receiptPage th:nth-child(2){width:44mm}
+.receiptPage th:nth-child(3){width:27mm}
+.receiptPage th:last-child{width:45mm}
+}
+</style>
+<script>
+function clearTenPrint(){document.getElementById('tenPrint')?.remove()}
+addEventListener('afterprint',clearTenPrint)
+addEventListener('beforeprint',()=>{
+ clearTenPrint()
+ const t=document.querySelector('#bodyRows table.ten')
+ if(!t)return
+ const root=document.createElement('div'),sub=document.getElementById('sub')
+ root.id='tenPrint'
+ const rows=[...t.tBodies[0].rows],sum=rows.pop(),pages=[]
+ while(rows.length>4)pages.push(rows.splice(0,Math.min(7,rows.length-2)))
+ pages.push([...rows,sum])
+ pages.forEach((batch,i)=>{
+ const sheet=document.createElement('div')
+ sheet.className='receiptPage'
+ sheet.innerHTML='<h2><small>กองทุนหมู่บ้านน้ำลัด</small><span></span><small></small></h2><p></p>'
+ sheet.querySelector('span').textContent=sub.textContent
+ sheet.querySelector('small:last-child').textContent=sub.dataset.period
+ sheet.querySelector('p').textContent=document.getElementById('msg').textContent+'  •  หน้า '+(i+1)+' / '+pages.length
+ const table=t.cloneNode(false)
+ table.append(t.tHead.cloneNode(true))
+ table.createTBody().append(...batch.map(r=>r.cloneNode(true)))
+ sheet.append(table)
+ if(i===pages.length-1)sheet.append(document.querySelector('#bodyRows .reportSign').cloneNode(true))
+ root.append(sheet)
+ })
+ document.body.append(root)
+})
+</script><style>
 *{box-sizing:border-box}body{margin:0;background:#f4f6f9;color:#1c3544;font:15px "Noto Sans Thai",Tahoma,sans-serif;font-variant-numeric:tabular-nums}aside{position:fixed;background:#102f40;color:white;inset:0 auto 0 0;width:225px;padding:28px 16px}header,.row,.brand,nav button{display:flex;align-items:center;gap:12px}.brand{padding:0 8px 28px;font-size:20px}.brand small{color:#add6da}small{font-size:13px;color:#607485;display:block}svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;fill:none}.brand svg{width:38px;height:38px;color:#6be1be}button,select,input{font:inherit;border:1px solid #d8e1e6;background:white;color:inherit;border-radius:9px;padding:9px 14px;max-width:100%}button,select{cursor:pointer}button:hover{border-color:#138677;color:#087367}.go,nav button.on{background:#087969;color:white;border-color:transparent}.go:hover{background:#065c51;color:white}nav button{background:none;border:0;color:#c8dce4;width:100%;margin:6px 0;padding:13px}nav button:hover{background:#215067;color:white}aside footer{position:absolute;bottom:25px;left:24px;color:#bcd1da;font-size:13px}main{margin-left:225px;padding:30px 3%;max-width:1580px}h1,h2,h3{margin:0}h1{font-size:26px}h2{font-size:18px}header{margin-bottom:22px;flex-wrap:wrap}header div,.row h2{margin-right:auto}.row{flex-wrap:wrap}.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}article,.panel{background:white;border:1px solid #e1e7ec;border-radius:15px;padding:20px;box-shadow:0 2px 5px #16344104}article strong{display:block;font-size:clamp(18px,1.8vw,30px);margin:10px 0}.grid article:first-child{background:#123e4b;color:white}.grid article:first-child small{color:#cce2e6}.pair{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin:18px 0}.ring{border-radius:50%;width:115px;aspect-ratio:1;display:grid;place-items:center}.ring b{display:grid;place-items:center;background:white;border-radius:50%;width:85px;aspect-ratio:1;font-size:21px}.bar{height:10px;background:#ecf0f4;border-radius:6px;margin:14px 0;overflow:hidden}.bar div{background:#16a48c;height:100%}.panel{padding:18px;margin-top:18px}.wrap{overflow:auto}table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap;margin-top:16px}td,th{padding:12px 10px;border-bottom:1px solid #edf1f3}th{background:#f4f7fa;font-size:13px;color:#53697b}td button{font-size:14px;padding:6px 12px}tr:hover{background:#f7fbfa}.badge,.warn{display:inline-block;font-size:13px;border-radius:7px;color:#087563;background:#e2f5ef;padding:4px 9px}.warn{background:#fff0d7;color:#95560b}#msg{margin-top:14px}dialog{border:none;border-radius:17px;color:inherit;width:min(480px,96vw);padding:26px}dialog::backdrop{background:#0b273b88}label{display:block;margin:12px 0}label input,form select{display:block;width:100%;margin-top:4px}input[type=checkbox]{width:auto;display:inline}body.busy{pointer-events:none;opacity:.55}#search{width:230px}#hero:empty{display:none}
 @media(max-width:1080px){.grid{grid-template-columns:1fr 1fr}aside{position:static;width:auto;padding:12px}.brand{padding:0 0 8px;font-size:17px}.brand small,aside footer{display:none}nav{display:flex;overflow:auto}nav button{white-space:nowrap;width:auto;padding:9px;margin:0}main{margin:0;padding:18px}}
 @media(max-width:650px){.pair{grid-template-columns:1fr}header div{width:100%}article,.panel{padding:12px}.grid{gap:8px}main{padding:12px}h1{font-size:22px}#search{width:100%}.grid strong{font-size:17px}small{font-size:12px}}
 @media print{aside,button,input,select,#hero,#demo{display:none!important}main{margin:0;padding:0}.wrap{overflow:visible}td,th{font-size:10px;padding:4px;white-space:normal}.panel{border:0;padding:0}}
-</style>
+#actions{display:flex;gap:6px;flex-wrap:wrap}.ten td:nth-child(n+4),.ten th:nth-child(n+4){text-align:right}.ten tbody tr:has(td.summary) td{text-align:right}.ten tbody tr:has(td.summary) td:first-child{text-align:left}.ten tbody tr:has(td.summary){font-weight:bold;background:#def3ef;color:#09594f}.ten td:nth-child(8){font-weight:bold;color:#07594e}
+@media print{.ten tr{break-inside:avoid}.ten{width:100%}.ten td,.ten th{font-size:10pt;padding:4pt 2pt}#msg{display:block;color:black}#actions{display:none}}
+main:has(.ten) #sub{flex:0 0 100%;text-align:center;font-size:clamp(19px,2vw,30px);line-height:1.45;padding:12px 0 16px;border-bottom:3px double #b69b66;text-wrap:balance}
+main:has(.ten) #sub:before{content:'กองทุนหมู่บ้านน้ำลัด';display:block;color:#006654;font-size:.77em;margin-bottom:5px}
+main:has(.ten) #sub:after{content:attr(data-period);display:block;color:#496378;font-size:.68em;font-weight:400;margin-top:6px}
+main:has(.ten) #msg{margin:12px 0;line-height:1.6}
+@media print{main:has(.ten) header{display:none}main:has(.ten) #sub{font-size:16pt;padding-top:0}main:has(.ten) #msg{font-size:10pt}}
+</style><style>.reportSign{display:flex;justify-content:space-around;flex-wrap:wrap;gap:20px;padding:38px 0 16px;background:white;color:#103347;text-align:center;font:17px/2 sans-serif;break-inside:avoid}.reportSign i{display:inline-block;width:180px;border-bottom:1px dotted currentColor}@media print{.reportSign{padding-top:16mm;font-size:12pt}.reportSign i{width:55mm}}</style>
 <style>[hidden]{display:none!important}#gate{margin:12vh auto;width:min(440px,92%);border-top:5px solid #087969;padding:32px}#exit{margin-top:12px;color:#163b46}</style><style>
 body{background:#eff5f4}body:has(#gate:not([hidden])){min-height:100vh;margin:0;display:grid;place-items:center;background:radial-gradient(ellipse at top right,#206459,transparent 62%),#102f40}
 #gate{margin:28px auto;padding:36px;border:0;border-radius:22px;box-shadow:0 20px 65px #00192945}
@@ -13,64 +74,238 @@ body{background:#eff5f4}body:has(#gate:not([hidden])){min-height:100vh;margin:0;
 #gate a,#login{display:block;text-align:center;padding:13px;width:100%;border-radius:10px;text-decoration:none;background:#087969;color:white;font-weight:bold}
 #login[hidden]{display:none}#login:not([hidden])+a{background:#e6f2ee;color:#087969;margin-top:12px}
 #gate a:hover{background:#06594d}#gate small:last-child{text-align:center;margin-top:16px}
-</style><body><article id="gate"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M2 13L18 4l16 9H2ZM4 29h28M2 33h32M7 16v10m7-10v10m8-10v10m7-10v10"/></svg><small>กองทุนหมู่บ้านน้ำลัด</small><h1>ระบบบริหารเงินกู้</h1><p id="status" role="status"></p>
+dialog{width:min(670px,95vw)}.details{display:grid;grid-template-columns:repeat(auto-fit,minmax(162px,1fr));gap:0 12px}.details label{margin:6px 0}.details input{min-width:0}</style><style>
+body:has(#gate:not([hidden])){background:radial-gradient(ellipse at 25% 0,#16574e,transparent 64%),linear-gradient(145deg,#083d36,#031f21);min-height:100svh;isolation:isolate}
+#gate[hidden]~.waves{display:none}
+.waves{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;stroke:#d6bd82;stroke-opacity:.19;stroke-width:.85}
+#gate#gate{width:min(400px,92vw);margin:18px auto;background:#fffdf8;padding:clamp(22px,5vw,40px);border:1px solid #f5e6c5;border-radius:24px;box-shadow:0 32px 84px #0018135e;text-align:center;color:#103e37}
+#gate#gate svg{width:74px;height:74px;margin:0 auto 18px}
+#gate h1{font-size:clamp(21px,5vw,26px);line-height:1.45;margin:0 0 4px}
+#gate .subtitle{color:#715e3d;font-size:14px;display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:26px}
+.subtitle:before,.subtitle:after{content:"";width:30px;height:1px;background:#c9ad75}
+#gate #status:empty{display:none}
+#gate #status{font-size:14px;color:#805329}
+#pin label{font-size:14px;color:#49605b;margin:12px 0}
+#gate .digits{font:24px Arial;letter-spacing:.55em;padding:0 0 0 .55em;width:100%;height:55px;margin-top:8px;background:white;border:1px solid #dcdcd0;border-radius:12px;color:#073a33}
+#gate .digits::placeholder{color:#d5d9d5}
+#gate .digits:focus{outline:3px solid #bf9e552b;border-color:#ba9959}
+#gate #login{background:#0a493f;color:#fff9e9;border:0;border-radius:12px;font-size:16px;min-height:50px;margin:16px 0 8px;box-shadow:0 5px 14px #073f3418}
+#gate #login:hover{background:#126053}
+#gate #options{margin:12px 0 0}
+#gate :is(#change,#back,a){display:inline-block;width:auto;padding:5px 8px;background:transparent;border:0;color:#506761;font-size:13px;font-weight:500;margin:0}
+#gate :is(#change,#back,a):hover{text-decoration:underline}
+#gate #options{display:inline-block}
+#gate small:last-child{font-size:12px;color:#697972;margin-top:16px;border-top:1px solid #e8e3d6;padding-top:16px}
+</style><body><article id="gate"><svg aria-hidden="true" viewBox="0 0 72 72"><circle cx="36" cy="36" r="34" stroke="#c6a263" stroke-width="1"/><path d="M15 32L36 18L57 32M23 31V46M49 31V46M36 50V36M19 50Q36 44 53 50M25 55Q36 51 47 55" stroke="#bc9859" stroke-width="1.7"/><path fill="#bc9859" stroke="none" d="M36 38Q28 31 36 25Q43 31 36 38M35 43Q26 42 27 34Q35 35 35 43M37 43Q46 42 45 34Q37 35 37 43"/></svg>
+<h1>กองทุนหมู่บ้านน้ำลัด</h1><small class="subtitle">ระบบบริหารเงินกู้</small><p id="status" role="status"></p>
 <form method="post" action="about:blank" id="pin" autocomplete="off">
 
-<label><span id="pinLabel">PIN</span><input class="digits" type="password" name="pin" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" required></label>
+<label><span id="pinLabel">PIN</span><input class="digits" type="password" name="pin" placeholder="••••••" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" required></label>
 <fieldset id="newFields"><label>PIN ใหม่<input class="digits" type="password" name="next" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="new-password" required></label></fieldset>
 <fieldset id="confirmFields"><label>ยืนยัน PIN<input class="digits" type="password" name="confirm" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="new-password" required></label></fieldset>
 <button class="go" id="login">เข้าระบบ</button></form>
 <div id="options"><button id="change">เปลี่ยน PIN</button></div><button id="back">กลับ</button>
-<style>fieldset{border:none;margin:0;padding:0;min-width:0}.digits{text-align:center;letter-spacing:.45em;font-size:22px}#gate a{color:#087969;background:white;font-size:14px}#options{text-align:center;margin-top:14px}#gate{padding:26px}#gate svg{margin-bottom:10px}#status{margin-bottom:10px}#gate button:disabled{opacity:.55}</style><a href="./demo.html">ทดลองใช้ด้วยข้อมูลสมมติ →</a><small>เก็บ PIN เป็นความลับและล็อกระบบหลังใช้งาน</small></article><div hidden id="app"><aside><div class=brand><svg viewBox="0 0 36 36"><path d="M2 13L18 4l16 9H2ZM4 29h28M2 33h32M7 16v10m7-10v10m8-10v10m7-10v10"/></svg><b>บ้านน้ำลัด<small>ระบบบริหารเงินกู้</small></b></div><nav id=nav></nav><footer>กองทุนหมู่บ้านน้ำลัด<br>บัญชีผู้ดูแลระบบ</footer></aside>
-<main><header><button id="exit">ล็อก</button><div><small id=demo>กองทุนหมู่บ้านน้ำลัด</small><h1 id=title>กำลังโหลดข้อมูล…</h1></div><select id=year aria-label="ปีเงินกู้" onchange="Y=+this.value;goto(T)"></select><button class=go onclick="openYear()">＋ เปิดปีใหม่</button></header><div id=hero></div><div class=panel><div class=row><h2 id=sub></h2><input type=search id=search oninput="table()" placeholder="ค้นหาชื่อหรือรหัส"><select id=filter onchange="table()"><option value="">ทุกสถานะ</option><option value="todo">รอตรวจสอบ</option><option value="wait">ยังไม่บันทึก</option><option value="paid">รับชำระแล้ว</option></select><span id=actions></span></div><small id=msg></small><div class=wrap id=bodyRows></div></div></main></div>
+<style>fieldset{border:none;margin:0;padding:0;min-width:0}.digits{text-align:center;letter-spacing:.45em;font-size:22px}#gate a{color:#087969;background:white;font-size:14px}#options{text-align:center;margin-top:14px}#gate{padding:26px}#gate svg{margin-bottom:10px}#status{margin-bottom:10px}#gate button:disabled{opacity:.55}</style><a href="./demo.html">ทดลองใช้งาน</a><small>กรุณาเก็บ PIN เป็นความลับ</small></article><svg class="waves" aria-hidden="true" viewBox="0 0 1440 820" preserveAspectRatio="none"><path d="M-80 330 C430 900 800 80 1510 690"/><path d="M-80 344 C430 907 800 104 1510 681"/><path d="M-80 358 C430 914 800 128 1510 672"/><path d="M-80 372 C430 921 800 152 1510 663"/><path d="M-80 386 C430 928 800 176 1510 654"/><path d="M-80 400 C430 935 800 200 1510 645"/><path d="M-80 414 C430 942 800 224 1510 636"/><path d="M-80 428 C430 949 800 248 1510 627"/><path d="M-80 442 C430 956 800 272 1510 618"/><path d="M-80 456 C430 963 800 296 1510 609"/><path d="M-80 470 C430 970 800 320 1510 600"/><path d="M-80 484 C430 977 800 344 1510 591"/><path d="M-80 498 C430 984 800 368 1510 582"/><path d="M-80 512 C430 991 800 392 1510 573"/><path d="M-80 526 C430 998 800 416 1510 564"/><path d="M-80 540 C430 1005 800 440 1510 555"/><path d="M-80 554 C430 1012 800 464 1510 546"/><path d="M-80 568 C430 1019 800 488 1510 537"/><path d="M-80 582 C430 1026 800 512 1510 528"/><path d="M-80 596 C430 1033 800 536 1510 519"/><path d="M-80 610 C430 1040 800 560 1510 510"/><path d="M-80 624 C430 1047 800 584 1510 501"/></svg><div hidden id="app"><aside><div class=brand><svg viewBox="0 0 36 36"><path d="M2 13L18 4l16 9H2ZM4 29h28M2 33h32M7 16v10m7-10v10m8-10v10m7-10v10"/></svg><b>บ้านน้ำลัด<small>ระบบบริหารเงินกู้</small></b></div><nav id=nav></nav><footer>กองทุนหมู่บ้านน้ำลัด<br>บัญชีผู้ดูแลระบบ</footer></aside>
+<style>
+aside{overflow-y:auto}aside footer{position:static;margin:32px 8px 0}
+#nav{display:block}#nav small{color:#abc5d0;margin:20px 8px 10px}
+#nav button{width:100%;padding:11px 8px;margin:4px 0;gap:8px;font-size:14px}
+#nav .branch{background:#204254;font-size:16px;font-weight:700;color:white;padding:13px 10px}
+.branch:before{content:"";border-radius:50%;width:10px;height:10px;background:#59dbab}
+.branch.gsb:before{background:#ff90c4}
+.branch svg{margin-left:auto;width:17px}
+.branch[aria-expanded=true] svg{transform:rotate(180deg)}
+#nav .branch.active{background:#087969}#nav .gsb.active{background:#a21d60}
+.children{border-left:1px solid #426174;margin:6px 0 10px 13px;padding-left:6px}
+#nav .children svg{width:17px;height:17px}
+#nav .children .on{background:#21495a;color:#85ffda}
+#nav .gsb .on{color:#ffb5da}
+@media screen and (min-width:810px) and (max-width:1080px){aside{position:fixed;width:225px}main{margin-left:225px}}
+@media screen and (max-width:809px){#nav .children{display:flex;overflow:auto}#nav .children button{width:auto;flex-shrink:0}#nav small{margin:5px}#nav button,#nav .branch{padding:7px}}
+</style><style>main[data-bank]{--deep:#075451;--accent:#06806b}
+main[data-bank=gsb]{--deep:#822557;--accent:#b32969}
+main[data-bank=gsb] .go{background:var(--accent)}
+.home #exit{order:5;color:#546c79}
+.home header{gap:9px}
+.home #demo{font-size:12px;margin-bottom:4px}
+.home .panel,.metrics article,.progressBox{border:1px solid #e3e9ed;box-shadow:0 3px 8px #16374505;border-radius:18px}
+.overview,.metrics{display:grid;gap:16px;grid-template-columns:1.8fr 1fr}
+.vista{position:relative;overflow:hidden;border-radius:19px;background:var(--deep);color:white;padding:27px 29px;line-height:1.65;isolation:isolate;font-size:14px}
+.vista .fields{position:absolute;right:0;bottom:0;width:75%;height:100%;z-index:-1;stroke:none}
+.vista strong{font-size:clamp(30px,3vw,48px);display:block;letter-spacing:-1px;line-height:1.45;margin:5px 0 14px}
+.vista span,.metrics span{font-size:14px;font-weight:400;letter-spacing:0;opacity:.85}
+.meter,.segments{display:flex;border-radius:9px;overflow:hidden;background:#ffffff40;height:7px;width:45%;margin:0 0 12px}
+.meter i{background:#ffda91}
+.segments{background:#eef3f5;width:100%;height:10px;gap:2px;margin:16px 0 10px}
+.progressBox{padding:20px 23px}
+.progressBox button{display:flex;gap:10px;align-items:center;width:100%;border:none;padding:8px 0;font-size:15px}
+.progressBox button:hover{background:#f5f9fa}
+.progressBox button i{width:9px;height:9px;border-radius:50%}
+.progressBox button b{margin-left:auto}
+.metrics{grid-template-columns:repeat(3,1fr);margin:16px 0}
+.metrics article{padding:18px 21px}
+.metrics article div{display:flex;align-items:center;gap:10px;color:#465e70;font-weight:600}
+.metrics svg{box-sizing:content-box;padding:7px;background:#edf2fe;color:#526fbc;border-radius:10px}
+.metrics article:nth-child(2) svg{background:#def5ed;color:#087c65}
+.metrics article:last-child svg{background:#fff3dd;color:#bc761b}
+.metrics article strong{font-size:clamp(21px,1.9vw,32px);margin:9px 0 2px}
+.home #msg{display:none}
+.home #actions button{background:var(--accent);color:white}
+.home th{background:#f2f6f9}
+@media(max-width:1110px){.overview{grid-template-columns:1.5fr 1fr}.vista .fields{width:60%;opacity:.65}.metrics article{padding:12px}}
+@media(max-width:960px){.overview{grid-template-columns:1fr}.metrics{gap:8px}.metrics svg{display:none}}
+@media(max-width:650px){.metrics{grid-template-columns:1fr}.metrics article{display:grid;grid-template-columns:1fr auto;align-items:center}.metrics article strong{margin:0}.metrics small{grid-column:1/-1}.vista{padding:19px}.vista .fields{opacity:.45}.home #exit{order:0}}
+</style><main><header><button id="exit">ล็อก</button><div><small id=demo>กองทุนหมู่บ้านน้ำลัด</small><h1 id=title>กำลังโหลดข้อมูล…</h1></div><select id=year aria-label="ปีเงินกู้" onchange="Y=+this.value;goto(T)"></select><button class=go onclick="openYear()">＋ เปิดปีใหม่</button></header><div id="compat" hidden style="padding:14px;margin:0 0 15px;background:#fff2d8;color:#643f12;border-radius:12px">ดูข้อมูลเดิมได้อย่างเดียวจนกว่าจะอัปเดต Pin.gs • <a href="./previous.html">เปิดระบบเดิม</a></div><div id=hero></div><div class=panel><div class=row><h2 id=sub></h2><input type=search id=search oninput="table()" placeholder="ค้นหาชื่อหรือรหัส"><select id=filter onchange="table()"><option value="">ทุกสถานะ</option><option value="todo">รอตรวจสอบ</option><option value="due">รอรับชำระ</option><option value="wait">ยังไม่บันทึก</option><option value="paid">รับชำระแล้ว</option></select><span id=actions></span></div><small id=msg></small><div class=wrap id=bodyRows></div></div></main></div>
 <dialog id=box><form id=form></form></dialog>
 <script>
 const $=id=>document.getElementById(id),esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),money=n=>Number(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}),dt=x=>new Date(x+'T12:00').toLocaleDateString('th-TH',{dateStyle:'medium'});
 let db,Y=2568,T=0,offline=false,pending=false;
-const year=()=>db.y[Y],rows=()=>year().rows,member=id=>db.m[id],nameOf=id=>esc(member(id)?.[1]||'รอเลือก'),btn=(t,fn,c='')=>'<button class="'+c+'" onclick="'+fn+'">'+t+'</button>',opts=(v='',exclude=[])=>'<option value="">เลือกสมาชิก</option>'+Object.values(db.m).filter(p=>!exclude.includes(p[0])).map(p=>'<option value="'+esc(p[0])+'" '+(p[0]===v?'selected':'')+'>'+esc(p[0]+' • '+p[1])+'</option>').join('');
-function done(d){if(!db)Y=Math.max(...Object.keys(d.y).map(Number));if(db&&!db.y[Y+1]&&d.y[Y+1])Y++;pending=false;document.body.className='';db=d;$('box').close();draw()}
+const year=()=>db.y[Y],rows=()=>year().rows,member=id=>year().people?.[id]||db.m[id],nameOf=id=>esc(member(id)?.[1]||'รอเลือก'),btn=(t,fn,c='')=>'<button class="'+c+'" onclick="'+fn+'">'+t+'</button>',opts=(v='',exclude=[])=>'<option value="">เลือกสมาชิก</option>'+Object.keys(db.m).map(member).filter(p=>!exclude.includes(p[0])).map(p=>'<option value="'+esc(p[0])+'" '+(p[0]===v?'selected':'')+'>'+esc(p[0]+' • '+p[1])+'</option>').join('');
+let bank='baac';
+const bankName=()=>bank==='baac'?'ธ.ก.ส.':'ธนาคารออมสิน',payKind=()=>bank==='baac'?'ten':'full';
+function switchBank(key){
+ if(pending||bank===key)return;
+ bank=key;db.y=db.books[key];reportMode=0;
+ if(!db.y[Y])Y=Math.max(...Object.keys(db.y).map(Number));
+ goto(T)
+}
+let folded=false;
+function chooseBank(k){
+ if(pending)return;
+ if(bank!==k){folded=false;T=0;switchBank(k);return}
+ if(T===1||T===5){folded=false;goto(0);return}
+ folded=!folded;bankBar()
+}
+function bankBar(){
+ const shared=T===1||T===5;
+ const item=i=>btn('<svg viewBox="0 0 24 24"><path d="'+paths[i]+'"/></svg>'+titles[i],'goto('+i+')',T===i?'on':'');
+ $('nav').innerHTML=item(1)+'<small>งานเงินกู้แยกตามธนาคาร</small>'+['baac','gsb'].map((k,i)=>{
+ const selected=k===bank&&!shared,open=selected&&!folded;
+ return `<button class="branch ${k} ${selected?'active':''}" aria-expanded="${open}" onclick="chooseBank('${k}')"><span>${i?'ธนาคารออมสิน':'ธ.ก.ส.'}</span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>`+
+ (open?'<div class="children '+k+'">'+[0,2,6,3,4].map(item).join('')+'</div>':'')
+ }).join('')+item(5);
+ document.querySelector('button[onclick="openYear()"]').hidden=shared
+}
+function addReport(){
+ modal('เพิ่มรายงาน • '+bankName(),field('ชื่อรายงาน','name')+'<label>ข้อมูล<select name=mode><option value=2>รับชำระจริง</option><option value=1>ประมาณการ</option></select></label><small>เลือกคอลัมน์เพิ่มเติมจากเลขสัญญา ชื่อผู้กู้ และช่องลงชื่อ</small>'+['วันที่','เงินต้นแรกกู้','เงินต้นก่อนชำระ','เงินต้นที่ชำระ','ดอกเบี้ย','ยอดรวม','ต้นคงเหลือ'].map((x,i)=>'<label><input type=checkbox checked name=c'+(i+2)+'> '+x+'</label>').join(''),f=>send({k:'report',name:f.name,mode:+f.mode,cols:[2,3,4,5,6,7,8].filter(i=>f['c'+i])}))
+}
+function reportButtons(){
+ return ['ภาพรวม',bank==='baac'?'ประมาณการ 10%':'ประมาณการปิดหนี้',bank==='baac'?'รับจริง 10%':'รับชำระเต็มจำนวน',...db.reports[bank].map(x=>esc(x.name))].map((l,i)=>btn(l,'reportMode='+i+';draw()',reportMode===i?'go':'')).join('')+btn('+ เพิ่มรายงาน','addReport()')+btn('พิมพ์รายงาน','window.print()')
+}
+function done(d){setupBooks_(d);d.y=d.books[bank];if(!db)Y=Math.max(...Object.keys(d.y).map(Number));if(db&&!db.y[Y+1]&&d.y[Y+1])Y++;pending=false;document.body.className='';db=d;$('box').close();draw()}
 function error(e){pending=false;document.body.className='';alert(e.message);if(!db)$('title').textContent='โหลดไม่ได้ โปรดตรวจสิทธิ์และรหัสชีต'}
-function send(a){if(pending)return;pending=true;document.body.className='busy';a.y=Y;
+function send(a){if(db.readOnly)return alert('ยังบันทึกไม่ได้ กรุณาอัปเดต Pin.gs ก่อน');if(pending)return;pending=true;document.body.className='busy';a.y=Y;a.bank=bank;
+try{bankChange_(structuredClone(db),structuredClone(a))}catch(e){pending=false;document.body.className='';alert(e.message);return}
 requestData(a,db.rev)}
-const titles=['ภาพรวม','ทะเบียนสมาชิก','เงินกู้และผู้ค้ำ','รับชำระเงิน','รายงานประจำปี','ประวัติการบันทึก'],paths=['M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z','M3 20v-2q0-5 7-5t7 5v2M14 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M18 4q6 4 0 7M19 14q3 1 3 6','M3 6h18v13H3z M3 10h18 M7 15h3','M3 6h18v13H3z M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0','M3 3v18h18M8 16V9m5 7V4m5 12v-5','M3 12a9 9 0 1 0 3-7L3 8m0-5v5h5m4 0v5l3 2'];
-function goto(i){T=i;$('search').value=$('filter').value='';draw()}
-const todo=r=>r.flag||r.g.length!==2,add=(a,f)=>a.reduce((s,r)=>s+f(r),0),badge=(s,w=false)=>'<span class="'+(w?'warn':'badge')+'">'+s+'</span>';
-function draw(){
+const titles=['ภาพรวม','ทะเบียนสมาชิกกลาง','จัดสรรและอนุมัติ','รับชำระเงิน','รายงานประจำปี','ประวัติการบันทึก'],paths=['M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z','M3 20v-2q0-5 7-5t7 5v2M14 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M18 4q6 4 0 7M19 14q3 1 3 6','M3 6h18v13H3z M3 10h18 M7 15h3','M3 6h18v13H3z M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0','M3 3v18h18M8 16V9m5 7V4m5 12v-5','M3 12a9 9 0 1 0 3-7L3 8m0-5v5h5m4 0v5l3 2'];
+let reportMode=0;function goto(i){folded=false;if(i!==4)reportMode=0;T=i;$('search').value=$('filter').value='';draw()}
+const todo=r=>!r.pay&&!r.terms?.approved,add=(a,f)=>a.reduce((s,r)=>s+f(r),0),badge=(s,w=false)=>'<span class="'+(w?'warn':'badge')+'">'+s+'</span>';
+function landscape(){
+ const trees=[190,221,248,377,404,436,498,542,564].map((x,i)=>`<g transform="translate(${x},165) scale(${.55+(i%4)*.17})"><path d="M0 5v-41" stroke="#163d3e" stroke-width="5"/><ellipse cy="-43" rx="13" ry="29" fill="#205857"/><ellipse cx="-4" cy="-48" rx="8" ry="22" fill="#37796b"/></g>`).join('')
+ return `<svg class="fields" aria-hidden="true" viewBox="0 0 600 250" preserveAspectRatio="none">
+ <defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#217476"/><stop offset=".64" stop-color="#ffd99e"/></linearGradient>
+ <linearGradient id="mist"><stop stop-color="var(--deep)"/><stop offset=".58" stop-color="var(--deep)" stop-opacity="0"/></linearGradient></defs>
+ <path fill="url(#sky)" d="M0 0h600v250H0z"/><circle cx="425" cy="89" r="39" fill="#fff1bd"/>
+ <path fill="#63988a" d="M0 116Q130 22 245 99T391 118Q470 93 517 67T600 52V250H0"/>
+ <path fill="#377b72" d="M0 145Q142 55 296 115T490 115Q575 71 600 90V250H0"/>
+ <path fill="#255f57" d="M0 147Q100 103 325 148T600 106V250H0"/>
+ ${trees}
+ <path fill="#8bb477" d="M0 160Q400 184 600 139V250H0"/>
+ <path fill="#edb76e" d="M268 124l36-26 33 28v39h-69"/><path fill="#9a5638" d="M332 124h53v39h-53"/>
+ <path fill="#4f3833" d="M252 129l50-39h53l42 36h-63l-32-26-38 29"/><path fill="#c26d43" d="M302 90h54l42 33h-59"/>
+ <path fill="#264543" d="M293 138h15v27h-15zm53-6h12v13h-12zm19 0h12v13h-12z"/>
+ <path fill="#cfcd73" d="M100 250Q153 147 600 176V250"/><path fill="#448466" d="M0 169Q356 155 533 250H0"/>
+ <path fill="#236459" d="M247 250Q327 179 600 166v84"/>
+ <path fill="none" stroke="#92ae69" stroke-width="3" d="M285 250Q380 184 600 173M354 250Q440 196 600 184M439 250Q484 221 600 202M0 184Q226 178 326 208M0 198Q173 189 291 222"/>
+ <path fill="#133f40" d="M0 214Q180 183 350 250H0M450 250Q540 219 600 209V250"/>
+ <path fill="none" stroke="#214749" stroke-width="2" d="M297 54q7-1 12 5 3-7 11-8m14-12q5 0 9 4 4-6 10-5m-18 31q4-1 8 3 3-5 8-5"/>
+ <path fill="url(#mist)" d="M0 0h600v250H0z"/></svg>`
+}
+function dashboard(a,v,p,i){
+ const paid=a.filter(r=>r.pay).length,drafts=a.filter(todo).length,waiting=a.length-paid-drafts;
+ const cards=[['ดอกเบี้ยรวม',add(a,interest_),'รวมรายการร่าง',4],['รับชำระแล้ว',p+i,'เงินต้น '+money(p)+' บาท',3],['ยอดรอรับชำระ',add(a.filter(r=>r.terms?.approved&&!r.pay),r=>principal_(r,payKind())+interest_(r)),waiting+' สัญญาที่อนุมัติแล้ว',2]]
+ const segments=[['รอตรวจสอบ',drafts,'#e8a43e','todo'],['รอรับชำระ',waiting,'#6789c9','due'],['รับชำระแล้ว',paid,'var(--accent)','paid']]
+ return `<div class="overview"><div class="vista">${landscape()}<div>เงินต้นจัดสรรรวม · ${a.length} รายการ</div><strong>${money(v)} <span>บาท</span></strong>
+ <div class="meter"><i style="width:${v/10000}%"></i></div>
+ <div>ใช้วงเงิน ${(v/10000).toFixed(1)}% จาก 1,000,000 บาท</div><div>คงเหลือ <b>${money(1e6-v)}</b> บาท</div></div>
+ <article class="progressBox"><h2>สถานะเงินกู้</h2><div class="segments">${segments.map(x=>`<i style="background:${x[2]};width:${100*x[1]/(a.length||1)}%"></i>`).join('')}</div>
+ ${segments.map(([label,n,c,key])=>`<button onclick="dashFilter('${key}')"><i style="background:${c}"></i>${label}<b>${n} ราย</b> ›</button>`).join('')}</article></div>
+ <div class="metrics">${cards.map(([label,n,desc,j])=>`<article><div><svg viewBox="0 0 24 24"><path d="${paths[j]}"/></svg>${label}</div><strong>${money(n)} <span>บาท</span></strong><small>${desc}</small></article>`).join('')}</div>`
+}
+function dashFilter(key){
+ $('search').value='';$('filter').value=key;table();$('sub').scrollIntoView({behavior:'smooth'})
+}
+
+function draw(){bankBar();$('compat').hidden=!db.readOnly;
+const main=document.querySelector('main');main.classList.toggle('home',T===0);main.dataset.bank=bank;
+
 let a=rows(),v=add(a,r=>r.v),paid=a.filter(r=>r.pay),p=add(paid,r=>r.pay.principal),i=add(paid,r=>r.pay.interest),pc=a.length?Math.round(100*paid.length/a.length):0,closed=year().closed;
-$('nav').innerHTML=titles.map((s,j)=>btn('<svg viewBox="0 0 24 24"><path d="'+paths[j]+'"/></svg>'+s,'goto('+j+')',T===j?'on':'')).join('');
 $('year').innerHTML=Object.keys(db.y).map(y=>'<option value="'+y+'" '+(+y===Y?'selected':'')+'>ปี '+y+'</option>').join('');
 if(offline)$('demo').textContent='โหมดทดลอง • ใช้ข้อมูลสมมติเท่านั้น';
-$('title').textContent=titles[T]+(T===1||T===5?'':' ปี '+Y)+(closed?' • ปิดปีแล้ว':'');
+$('title').textContent=(T===4?'รายงานประจำปี พ.ศ. '+Y:titles[T]+(T===1||T===5?'':' ปี '+Y))+(T===1?'':T===5?' • ทุกธนาคาร':' • '+bankName())+(closed?' • ปิดปีแล้ว':'');
 document.querySelector('main>.panel').hidden=T===6;if(T===6)return contracts();
-$('hero').innerHTML=T===0||T===4?'<div class=grid>'+[['เงินต้นรวม',v,'วงเงิน 1,000,000 บาท'],['วงเงินคงเหลือ',1e6-v,a.length+' ราย รวมรายการร่าง'],['ดอกเบี้ยทั้งปี',v*.09,'อัตรา 9% ต่อปี'],['ยอดรับชำระ',p+i,'เงินต้นและดอกเบี้ย']].map(x=>'<article><small>'+x[0]+' (บาท)</small><strong>'+money(x[1])+'</strong><small>'+x[2]+'</small></article>').join('')+'</div><div class=pair><article><h2>การบันทึกรับชำระ</h2><div class=row style="margin-top:16px;gap:24px"><div class=ring style="background:conic-gradient(#099780 '+pc+'%,#e9eff3 0)"><b>'+pc+'%</b></div><div>รับชำระแล้ว　<b>'+paid.length+' ราย</b><br>ยังไม่บันทึก　<b>'+(a.length-paid.length)+' ราย</b><small>เฉพาะดอกเบี้ย '+paid.filter(r=>!r.pay.principal).length+' ราย</small></div></div></article><article><h2>การจัดสรรวงเงิน</h2><div class=bar><div style="width:'+v/10000+'%"></div></div><small>จัดสรรแล้ว '+(v/10000).toFixed(1)+'%　•　สมาชิก '+Object.keys(db.m).length+' คน</small><p>รับเงินต้น '+money(p)+'　 /　ดอกเบี้ย '+money(i)+'</p>'+btn('ตรวจรายการที่ยังไม่พร้อม ('+a.filter(todo).length+')','review()')+'</article></div>':'';
-$('sub').textContent=['รายการเงินกู้','สมาชิกทั้งหมด','จัดสรรเงินกู้','รับเงินปีละครั้ง','เงินต้นและดอกเบี้ย','ล่าสุด 30 รายการ'][T];
+$('hero').innerHTML=T===0?dashboard(a,v,p,i):T===4?'<div class=grid>'+[['เงินต้นรวม',v,'วงเงิน 1,000,000 บาท'],['วงเงินคงเหลือ',1e6-v,a.length+' ราย รวมรายการร่าง'],['ดอกเบี้ยตามสัญญา',add(a,interest_),'ตามอัตราแต่ละสัญญา'],['ยอดรับชำระ',p+i,'เงินต้นและดอกเบี้ย']].map(x=>'<article><small>'+x[0]+' (บาท)</small><strong>'+money(x[1])+'</strong><small>'+x[2]+'</small></article>').join('')+'</div><div class=pair><article><h2>การบันทึกรับชำระ</h2><div class=row style="margin-top:16px;gap:24px"><div class=ring style="background:conic-gradient(#099780 '+pc+'%,#e9eff3 0)"><b>'+pc+'%</b></div><div>รับชำระแล้ว　<b>'+paid.length+' ราย</b><br>ยังไม่บันทึก　<b>'+(a.length-paid.length)+' ราย</b><small>เฉพาะดอกเบี้ย '+paid.filter(r=>!r.pay.principal).length+' ราย</small></div></div></article><article><h2>การจัดสรรวงเงิน</h2><div class=bar><div style="width:'+v/10000+'%"></div></div><small>จัดสรรแล้ว '+(v/10000).toFixed(1)+'%　•　สมาชิก '+Object.keys(db.m).length+' คน</small><p>รับเงินต้น '+money(p)+'　 /　ดอกเบี้ย '+money(i)+'</p>'+btn('ตรวจรายการที่ยังไม่พร้อม ('+a.filter(todo).length+')','review()')+'</article></div>':'';
+$('sub').textContent=['รายการเงินกู้','ทะเบียนกลาง • แสดงข้อมูลปี '+Y,'จัดสรรเงินกู้','รับเงินปีละครั้ง','เงินต้นและดอกเบี้ย','ล่าสุด 30 รายการ'][T];
 $('filter').hidden=T===1||T===5;$('search').hidden=T===5;
-$('actions').innerHTML=[btn('จัดการเงินกู้ →','goto(2)'),btn('+ สมาชิก','editMember(-1)','go'),closed?'':btn('+ ผู้กู้','edit(-1)','go')+' '+btn('ตั้งวันที่','dates()'),closed?'':btn('ปิดปี','closeYear()'),btn('พิมพ์รายงาน','window.print()'),''][T];
-$('msg').textContent=T===5?'เวลาในประเทศไทย':T===1?'ทะเบียนกลางทุกปี • เปิดประวัติเพื่อดูรายการกู้และค้ำ':(year().s?dt(year().s)+' ถึง '+dt(year().e):'ยังไม่ตั้งวันทำสัญญา')+' • ยอดต่างปีใช้เปรียบเทียบ ไม่มีการหักกลบหนี้อัตโนมัติ';table()
+$('actions').innerHTML=[btn('จัดการเงินกู้ →','goto(2)'),btn('+ เพิ่มสมาชิกกลาง','editMember(-1)','go'),closed?'':btn('+ เลือกผู้กู้จากทะเบียน','edit(-1)','go')+' '+btn('วันที่เริ่มต้นสำหรับร่าง','dates()'),closed?'':btn('ปิดปี','closeYear()'),reportButtons(),''][T];
+$('msg').textContent=T===5?'เวลาในประเทศไทย':T===1?'เพิ่มครั้งเดียว • เลือกแก้ทะเบียนกลางหรือแก้เฉพาะปี':(year().s?dt(year().s)+' ถึง '+dt(year().e):'ยังไม่ตั้งวันทำสัญญา')+' • ยอดต่างปีใช้เปรียบเทียบ ไม่มีการหักกลบหนี้อัตโนมัติ';table()
 }
 function review(){goto(2);$('filter').value='todo';table()}
+function tenReport(){
+ const custom=db.reports[bank][reportMode-3],actual=(custom?.mode??reportMode)===2, q=$('search').value.toLowerCase().replace(/\s/g,'');
+ const eligible=rows().filter(r=>actual?r.pay?.type===payKind():r.terms?.approved&&!r.pay);
+ const data=eligible.filter(r=>(r.id+member(r.id)[1]+(r.terms?.profiles?.[0]?.[1]||'')).toLowerCase().replace(/\s/g,'').includes(q));
+ const totals=[0,0,0,0,0,0],fmt=n=>money(n/100),cents=n=>Math.round(n*100);
+ const lines=data.map(r=>{
+  const principal=cents(actual?r.pay.principal:principal_(r,payKind())),interest=cents(interest_(r)),opening=cents(r.v);
+  const values=[cents(baseLoan_(r)),opening,principal,interest,principal+interest,opening-principal];
+  values.forEach((v,i)=>totals[i]+=v);
+  return [r.n,esc(r.terms?.profiles?.[0]?.[1]||member(r.id)[1]),dt(actual?r.pay.date:r.terms.end),...values.map(fmt)]
+ });
+ $('filter').hidden=true;
+ $('sub').textContent=actual?'รายงานสรุปการรับชำระเงินต้นและดอกเบี้ยตามสัญญากู้เงิน':'รายงานประมาณการชำระเงินต้นและดอกเบี้ยตามสัญญากู้เงิน';
+ $('sub').dataset.period=bankName()+' • ปีสัญญา พ.ศ. '+Y;
+ if(custom)$('sub').textContent=custom.name;
+ $('msg').textContent=(offline?'ตัวอย่างข้อมูลสมมติ • ':'')+data.length+' จาก '+eligible.length+' ราย • หน่วยบาท'+(q?' • กรองตามคำค้น':'')+' — '+(bank==='gsb'?'ชำระเงินต้นคงเหลือทั้งหมดพร้อมดอกเบี้ย':actual?'กรณีชำระเงินต้นร้อยละ 10 ของเงินต้นตามสัญญากู้ครั้งแรก พร้อมดอกเบี้ย โดยชำระเงินต้นไม่เกินยอดคงเหลือ':'เฉพาะสัญญาที่อนุมัติแล้วและยังไม่ได้รับชำระ คำนวณเงินต้นร้อยละ 10 ของเงินต้นตามสัญญากู้ครั้งแรก ไม่เกินยอดคงเหลือ พร้อมดอกเบี้ย');
+ $('hero').innerHTML='<div class=grid>'+[bank==='gsb'?'เงินต้นทั้งหมด':'เงินต้น 10%','ดอกเบี้ย',actual?'รวมรับจริง':'รวมประมาณการ',actual?'ต้นคงเหลือ':'ต้นหลังชำระตามแผน'].map((label,i)=>'<article><small>'+label+'</small><strong>'+fmt(totals[i+2])+'</strong>บาท</article>').join('')+'</div>';
+ const headers=['เลขที่<br>สัญญา','ชื่อผู้กู้',actual?'วันที่รับชำระ':'วันครบกำหนด','เงินต้น<br>แรกกู้','เงินต้น<br>ก่อนชำระ',bank==='gsb'?'เงินต้น<br>ทั้งหมด':'เงินต้น<br>ร้อยละ 10','ดอกเบี้ย',actual?'รวมเงิน<br>ที่รับชำระ':'รวมยอด<br>ประมาณการ','เงินต้น<br>คงเหลือ'];
+ const cols=custom?[0,1,...custom.cols]:headers.map((_,i)=>i);
+ $('bodyRows').innerHTML='<table class=ten><thead><tr><th>'+cols.map(i=>headers[i]).join('</th><th>')+'</th><th>ลงชื่อผู้ชำระเงิน</th></tr></thead><tbody>'+lines.map(row=>'<tr><td>'+cols.map(i=>row[i]).join('</td><td>')+'</td><td class=payer></td></tr>').join('')+(lines.length?'':'<tr><td colspan="'+(cols.length+1)+'">ไม่มีรายการ</td></tr>')+'<tr><td class=summary colspan=2>รวม '+data.length+' ราย</td><td>'+cols.slice(2).map(i=>i===2?'':fmt(totals[i-3])).join('</td><td>')+'</td><td></td></tr></tbody></table><section class="reportSign"><span>ลงชื่อ <i></i><br>( <i></i> )<br><strong>ผู้จัดทำรายงาน</strong><br>วันที่ ....... / ....... / ............</span><span>ลงชื่อ <i></i><br>( <i></i> )<br><strong>ผู้ตรวจสอบ</strong><br>วันที่ ....... / ....... / ............</span></section>'
+}
 function table(){
-let q=$('search').value.toLowerCase().replace(/\s/g,''),f=$('filter').value,lines=[],h=['ลำดับ|ผู้กู้|เงินต้น|ดอกเบี้ย|สถานะ|จัดการ','รหัส|ชื่อสมาชิก|บ้านเลขที่|กู้ปีนี้|ค้ำปีนี้|จัดการ','ลำดับ|ผู้กู้|เงินต้น|ต่างจากปีก่อน|ผู้ค้ำ 2 คน|จัดการ','ลำดับ|ผู้กู้|ดอกเบี้ย|รับเงินต้น|วันที่รับ|สถานะ','ลำดับ|ผู้กู้|เงินต้น|ดอกเบี้ย|ยอดรวม|รับแล้ว|เงินต้นคงเหลือ','วันที่และเวลา|กิจกรรม|อ้างอิง|รายละเอียด'][T];
-if(T===5)lines=db.logs.map(x=>x.map((v,j)=>esc(j===1?({new:'เปิดปี',member:'ข้อมูลสมาชิก',pay:'รับชำระ',save:'บันทึกเงินกู้',dates:'ตั้งวันที่',remove:'ลบร่าง',close:'ปิดปี'}[v]||v):v)));
+if(T===4&&reportMode)return tenReport();
+let q=$('search').value.toLowerCase().replace(/\s/g,''),f=$('filter').value,lines=[],h=['ลำดับ|ผู้กู้|เงินต้น|ดอกเบี้ย|สถานะ|จัดการ','รหัส|ชื่อสมาชิก|บ้านเลขที่|อายุ|โทรศัพท์|กู้ปีนี้ ('+bankName()+')|ค้ำปีนี้ ('+bankName()+')|จัดการ','ลำดับ|ผู้กู้|เงินต้น|ต่างจากปีก่อน|ผู้ค้ำ 2 คน|สถานะ|จัดการ','ลำดับ|ผู้กู้|ดอกเบี้ย|รับเงินต้น|ต้นคงเหลือ|วันที่รับ|สถานะ','ลำดับ|ผู้กู้|เงินต้น|ดอกเบี้ย|ยอดรวม|รับแล้ว|เงินต้นคงเหลือ','วันที่และเวลา|กิจกรรม|อ้างอิง|รายละเอียด'][T];
+if(T===5)lines=db.logs.map(x=>x.map((v,j)=>esc(j===1?({report:'เพิ่มรายงาน',new:'เปิดปี',approve:'อนุมัติเงินกู้',annual:'แก้สมาชิกเฉพาะปี',member:'ข้อมูลสมาชิก',pay:'รับชำระ',save:'บันทึกเงินกู้',dates:'วันที่เริ่มต้นสำหรับร่าง',remove:'ลบร่าง',close:'ปิดปี'}[v]||v):v)));
 else (T===1?Object.keys(db.m):rows().map(r=>r.id)).forEach((id,j)=>{
 let r=rows().find(x=>x.id===id),p=member(id);
-if(!(id+p[1]+(r?.g||[]).map(x=>member(x)[1]).join('')).toLowerCase().replace(/\s/g,'').includes(q))return;
-if(T===1)return lines.push([esc(id),nameOf(id),esc(p[5]),r?money(r.v):'—',rows().filter(x=>x.g.includes(id)).length,btn('ประวัติ / แก้ไข','editMember('+j+')')]);
-if(f==='todo'&&!todo(r)||f==='paid'&&!r.pay||f==='wait'&&r.pay)return;
-let prev=db.y[Y-1]?.rows.find(x=>x.id===id),line=[r.n,nameOf(id)+'<small>'+esc(id)+'</small>'],status=todo(r)?badge(r.flag?'ตรวจยอด':'เลือกผู้ค้ำ',true):r.pay?badge(r.pay.principal?'ครบแล้ว':'เฉพาะดอกเบี้ย'):'ยังไม่บันทึก',editBtn=year().closed||r.pay||r.snap?'ล็อกแล้ว':btn(todo(r)?'ตรวจสอบ':'แก้ไข','edit('+j+')');
-if(T===0)line.push(money(r.v),money(r.v*.09),status,editBtn);
-if(T===2)line.push(money(r.v),db.y[Y-1]?money(r.v-(prev?.v||0)):'—',r.g.map(nameOf).join('<br>')||'ยังไม่เลือก',editBtn);
-if(T===3)line.push(money(r.v*.09),r.pay?money(r.pay.principal):'—',r.pay?dt(r.pay.date):'—',r.pay||todo(r)||year().closed?status:btn('รับชำระ','pay('+j+')','go'));
-if(T===4)line.push(...[r.v,r.v*.09,r.v*1.09,r.pay?r.pay.interest+r.pay.principal:0,r.v-(r.pay?.principal||0)].map(money));
+if(!(id+db.m[id][1]+p[1]+(db.m[id][16]||'')+(r?.g||[]).map(x=>member(x)[1]).join('')).toLowerCase().replace(/\s/g,'').includes(q))return;
+if(T===1)return lines.push([esc(id),esc(db.m[id][1])+(year().people?.[id]?'<small>ปี '+Y+' • '+nameOf(id)+'</small>':''),esc(db.m[id][5]),esc(age_(db.m[id][10],todayTH())??'—'),esc(db.m[id][16]||'—'),r?money(r.v):'—',rows().filter(x=>x.g.includes(id)).length,btn('แก้ทะเบียนกลาง','editMember('+j+')')+(year().closed?'':btn('แก้เฉพาะปี '+Y,'editMember('+j+',true)'))]);
+if(f==='due'&&(r.pay||todo(r))||f==='todo'&&!todo(r)||f==='paid'&&!r.pay||f==='wait'&&r.pay)return;
+let prev=db.y[Y-1]?.rows.find(x=>x.id===id),line=[r.n,nameOf(id)+'<small>'+esc(id)+'</small>'],status=todo(r)?badge(r.flag?'ตรวจยอด':r.terms?'รออนุมัติ':'ร่าง',true):r.pay?badge(r.pay.principal?(balance_(r)?'ต้น 10% + ดอกเบี้ย':'ปิดหนี้แล้ว'):'เฉพาะดอกเบี้ย'):badge('อนุมัติแล้ว'),editBtn=year().closed||r.pay||r.snap||r.terms?.approved?'ล็อกแล้ว':btn(todo(r)?'ตรวจสอบ':'แก้ไข','edit('+j+')')+(r.terms&&!r.flag?btn('อนุมัติ','approveLoan('+j+')','go'):'');
+if(T===0)line.push(money(r.v),money(interest_(r)),status,editBtn);
+if(T===2)line.push(money(r.v)+(r.terms?.start?'<small>'+r.terms.rate+'% • '+dt(r.terms.start)+' – '+dt(r.terms.end)+'</small>':''),db.y[Y-1]?money(r.v-(prev?.v||0)):'—',r.g.map(nameOf).join('<br>')||'ยังไม่เลือก',status,editBtn);
+if(T===3)line.push(money(interest_(r)),r.pay?money(r.pay.principal):'—',money(balance_(r)),r.pay?dt(r.pay.date):'—',r.pay||!r.terms?.approved||year().closed?status:btn('รับชำระ','pay('+j+')','go'));
+if(T===4)line.push(...[r.v,interest_(r),principal_(r,payKind())+interest_(r),r.pay?r.pay.interest+r.pay.principal:0,r.v-(r.pay?.principal||0)].map(money));
 lines.push(line)});
 $('bodyRows').innerHTML='<table><thead><tr><th>'+h.split('|').join('</th><th>')+'</th></tr></thead><tbody>'+lines.map(x=>'<tr><td>'+x.join('</td><td>')+'</td></tr>').join('')+'</tbody></table>'+(lines.length?'':'<p>ไม่มีรายการ</p>')}
-function modal(t,html,fn){$('form').innerHTML='<h2>'+t+'</h2>'+html+'<br><button class=go>ยืนยันบันทึก</button> <button type=button onclick="$(\'box\').close()">ยกเลิก</button>';$('form').onsubmit=e=>{e.preventDefault();fn(Object.fromEntries(new FormData(e.target)))};$('box').showModal()}
+function modal(t,html,fn){$('form').innerHTML='<h2>'+(T===1?'':bankName()+' • ')+t+'</h2>'+html+'<br><button class=go>ยืนยันบันทึก</button> <button type=button onclick="$(\'box\').close()">ยกเลิก</button>';$('form').onsubmit=e=>{e.preventDefault();fn(Object.fromEntries(new FormData(e.target)))};$('box').showModal()}
 const field=(t,n,v='',type='text')=>'<label>'+t+'<input required name="'+n+'" type="'+type+'" value="'+esc(v)+'"></label>';
-function edit(i){let r=rows()[i];modal('เงินกู้ปี '+Y,(r?nameOf(r.id):'<select required name=id>'+opts('',rows().map(x=>x.id))+'</select>')+field('เงินต้น (บาท)','v',r?.v,'number')+[0,1].map(j=>'<label>ผู้ค้ำ '+(j+1)+'<select required name=g'+j+'>'+opts(r?.g[j],[r?.id])+'</select></label>').join('')+(r?.flag?'<label>ยอดในตารางดอกเบี้ย '+money(r.other)+' บาท ยืนยันว่าตรวจหลักฐานแล้ว<input type=checkbox required name=ok></label>':'')+(r&&Y>2568?'<button type=button onclick="removeDraft('+i+')">ไม่กู้ต่อ ลบร่าง</button>':''),f=>send({k:'save',id:r?.id||f.id,v:+f.v,g:[f.g0,f.g1],ok:!!f.ok}))}
 function removeDraft(i){if(confirm('ลบร่างปีนี้?'))send({k:'remove',id:rows()[i].id})}
-function editMember(i){let p=Object.values(db.m)[i]||['M'+String(Math.max(...Object.keys(db.m).map(x=>+x.slice(1)))+1).padStart(3,'0')];
-modal('สมาชิก '+esc(p[0]),['','ชื่อและนามสกุล','เลขบัตรประชาชน','','ปีเกิด พ.ศ.','บ้านเลขที่','เลขบัญชี'].map((t,j)=>t?field(t,j,p[j]):'').join('')+Object.entries(db.y).map(([y,o])=>y+' • กู้ '+money(o.rows.find(r=>r.id===p[0])?.v||0)+' • ค้ำ '+o.rows.filter(r=>r.g.includes(p[0])).map(r=>nameOf(r.id)).join(', ')).join('<br>'),f=>send({k:'member',p:[p[0],f[1],f[2],'',f[4],f[5],f[6]]}))}
-function dates(){modal('วันที่ร่วมทั้งปี',field('วันทำสัญญา / เริ่มชำระ','s',year().s,'date')+field('ครบกำหนด','e',year().e,'date'),f=>send({k:'dates',...f}))}
-function pay(i){let r=rows()[i];modal('รับชำระ • '+nameOf(r.id),field('วันที่รับ','d','','date')+'<select name=type><option value=interest>ดอกเบี้ย '+money(r.v*.09)+'</option><option value=full>ทั้งหมด '+money(r.v*1.09)+'</option></select><small>บันทึกได้ครั้งเดียวและล็อกยอดเงินกู้</small>',f=>confirm('ยืนยันรับเงิน '+money(f.type==='full'?r.v*1.09:r.v*.09)+' บาท วันที่ '+dt(f.d)+'?')&&send({k:'pay',id:r.id,...f}))}
+function openYear(){
+ if(Y!==Math.max(...Object.keys(db.y).map(Number)))return alert('กรุณาเลือกปีล่าสุดก่อนเปิดปีใหม่');
+ modal('เปิดปี '+(Y+1),'<label>รายชื่อผู้กู้<select name=source><option value=copy>ยกยอดคงเหลือและร่างที่ยังไม่อนุมัติจากปี '+Y+' เป็นร่าง</option><option value=empty>เริ่มว่าง เลือกผู้กู้จากทะเบียนกลางภายหลัง</option></select></label><p>ข้ามผู้ที่ปิดหนี้แล้วเมื่อยกยอด ใช้ทะเบียนกลางร่วมกันทุกปี เลขสัญญาเริ่มที่ 1 เลือกผู้ค้ำ 2 คนใหม่ และเริ่มบันทึกการชำระใหม่</p><small>ข้อมูลส่วนบุคคลปีใหม่เริ่มจากทะเบียนกลาง</small>',f=>send({k:'new',empty:f.source==='empty'}))
+}
+function dates(){modal('วันที่เริ่มต้นสำหรับร่างใหม่',field('วันทำสัญญา / เริ่มชำระ','s',year().s,'date')+field('ครบกำหนด','e',year().e,'date'),f=>send({k:'dates',...f}))}
+function pay(i){
+ const r=rows()[i],interest=interest_(r);
+ const total=k=>money(principal_(r,k)+interest);
+ modal('รับชำระ • '+nameOf(r.id),'<p>เงินต้นปีแรก '+money(baseLoan_(r))+' บาท<br>เงินต้นคงเหลือ '+money(r.v)+' บาท<br>ดอกเบี้ย '+money(interest)+' บาท</p>'+field('วันที่รับ','d','','date')+
+ '<input type=hidden name=type value="'+payKind()+'"><b>'+bankName()+' • '+(bank==='baac'?'ต้น 10% พร้อมดอกเบี้ย':'เงินต้นทั้งหมดพร้อมดอกเบี้ย')+' '+total(payKind())+' บาท</b><p id=receipt></p>',
+ f=>confirm('ยืนยันรับเงิน '+total(f.type)+' บาท วันที่ '+dt(f.d)+'?\n'+$('receipt').textContent)&&send({k:'pay',id:r.id,...f}));
+ $('form').elements.namedItem('type').onchange=e=>{
+  const k=e.target.value;
+  $('receipt').textContent=k?'รับเงินต้น '+money(principal_(r,k))+' บาท • ดอกเบี้ย '+money(interest)+' บาท • คงเหลือ '+money(r.v-principal_(r,k))+' บาท':''
+ };$('form').elements.namedItem('type').dispatchEvent(new Event('change'))
+}
 function closeYear(){if(confirm('ปิดปีและล็อกรายการทั้งหมด?'))send({k:'close'})}
-</script><script src="contracts.js"></script><script src="login-v2.js"></script></body></html>
+</script><script src="rules.js"></script><script src="forms.js"></script><script src="contracts-banks.js"></script><script src="login-banks.js"></script></body></html>
