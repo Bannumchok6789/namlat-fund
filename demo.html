@@ -31,7 +31,7 @@ addEventListener('afterprint',clearTenPrint)
 addEventListener('beforeprint',()=>{
  clearTenPrint()
  const t=document.querySelector('#bodyRows table.ten')
- if(!t)return
+ if(!t||T!==4)return
  const root=document.createElement('div'),sub=document.getElementById('sub')
  root.id='tenPrint'
  const rows=[...t.tBodies[0].rows],sum=rows.pop(),pages=[]
@@ -155,7 +155,33 @@ main[data-bank=gsb] .go{background:var(--accent)}
 @media(max-width:1110px){.overview{grid-template-columns:1.5fr 1fr}.vista .fields{width:60%;opacity:.65}.metrics article{padding:12px}}
 @media(max-width:960px){.overview{grid-template-columns:1fr}.metrics{gap:8px}.metrics svg{display:none}}
 @media(max-width:650px){.metrics{grid-template-columns:1fr}.metrics article{display:grid;grid-template-columns:1fr auto;align-items:center}.metrics article strong{margin:0}.metrics small{grid-column:1/-1}.vista{padding:19px}.vista .fields{opacity:.45}.home #exit{order:0}}
-</style><main><header><button id="exit">ล็อก</button><div><small id=demo>กองทุนหมู่บ้านน้ำลัด</small><h1 id=title>กำลังโหลดข้อมูล…</h1></div><select id=year aria-label="ปีเงินกู้" onchange="Y=+this.value;goto(T)"></select><button class=go onclick="openYear()">＋ เปิดปีใหม่</button></header><div id="compat" hidden style="padding:14px;margin:0 0 15px;background:#fff2d8;color:#643f12;border-radius:12px">ดูข้อมูลเดิมได้อย่างเดียวจนกว่าจะอัปเดต Pin.gs • <a href="./previous.html">เปิดระบบเดิม</a></div><div id=hero></div><div class=panel><div class=row><h2 id=sub></h2><input type=search id=search oninput="table()" placeholder="ค้นหาชื่อหรือรหัส"><select id=filter onchange="table()"><option value="">ทุกสถานะ</option><option value="todo">รอตรวจสอบ</option><option value="due">รอรับชำระ</option><option value="wait">ยังไม่บันทึก</option><option value="paid">รับชำระแล้ว</option></select><span id=actions></span></div><small id=msg></small><div class=wrap id=bodyRows></div></div></main></div>
+</style><style>.hub h2{margin:22px 0 12px}.hub .row{margin-top:14px}
+.deck,.ledger{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.ledger{background:linear-gradient(115deg,var(--deep),var(--accent));border-radius:18px;padding:24px;color:white;grid-template-columns:1.35fr 1fr 1fr;align-items:center}
+.ledger div+div{border-left:1px solid #ffffff40;padding-left:24px}
+.ledger small,.ledger span{color:#ffffffda;font-size:14px}
+.ledger b{display:block;font-size:clamp(21px,2vw,32px);margin:5px 0}
+.ledger em{font:14px sans-serif}
+.reportTile{padding:19px;border-radius:16px;text-align:left;background:white;border:1px solid #dce6e6;box-shadow:0 3px 8px #183c4110;transition:.16s;white-space:normal;overflow-wrap:anywhere}
+.reportTile:hover{border-color:var(--tone);transform:translateY(-2px)}
+.reportTile svg{display:inline-block;color:var(--tone);background:color-mix(in srgb,var(--tone) 10%,white);padding:9px;width:40px;height:40px;border-radius:12px}
+.reportTile span{float:right;color:var(--tone);font-size:20px}
+.reportTile b{display:block;font-size:18px;margin:7px 0 3px}
+.reportTile strong{display:block;color:var(--tone);font-size:13px;margin-top:12px}
+@media(max-width:1050px){.deck{grid-template-columns:repeat(2,1fr)}.ledger{grid-template-columns:1fr 1fr}.ledger div:first-child{grid-column:1/-1}.ledger div:nth-child(2){border:0;padding:0}}
+@media(max-width:580px){.deck{grid-template-columns:1fr}.ledger{padding:15px}.ledger div+div{padding-left:8px}.ledger b{font-size:18px}}
+</style><style>@media screen{
+.wide main{max-width:none!important;padding:20px 2%!important}
+.wide aside{display:none}
+.wide main{margin-left:0}
+.hub h2{font-size:clamp(22px,2vw,36px)}
+.hub .reportTile b{font-size:clamp(24px,2vw,42px)}
+.hub .reportTile small,.hub .reportTile strong,.ledger small,.ledger span,main .ten td,main .ten th{font-size:clamp(17px,1.4vw,30px)}
+.ledger b{font-size:clamp(30px,3vw,55px)}
+.reportTile{padding:16px}
+#title{font-size:clamp(24px,2.2vw,42px)}
+}
+</style><main><header><button id="expandReport" hidden onclick="toggleReports()">ขยายจอ</button><button id="exit">ล็อก</button><div><small id=demo>กองทุนหมู่บ้านน้ำลัด</small><h1 id=title>กำลังโหลดข้อมูล…</h1></div><select id=year aria-label="ปีเงินกู้" onchange="Y=+this.value;goto(T)"></select><button class=go onclick="openYear()">＋ เปิดปีใหม่</button></header><div id="compat" hidden style="padding:14px;margin:0 0 15px;background:#fff2d8;color:#643f12;border-radius:12px">ดูข้อมูลเดิมได้อย่างเดียวจนกว่าจะอัปเดต Pin.gs • <a href="./previous.html">เปิดระบบเดิม</a></div><div id=hero></div><div class=panel><div class=row><h2 id=sub></h2><input type=search id=search oninput="table()" placeholder="ค้นหาชื่อหรือรหัส"><select id=filter onchange="table()"><option value="">ทุกสถานะ</option><option value="todo">รอตรวจสอบ</option><option value="due">รอรับชำระ</option><option value="wait">ยังไม่บันทึก</option><option value="paid">รับชำระแล้ว</option></select><span id=actions></span></div><small id=msg></small><div class=wrap id=bodyRows></div></div></main></div>
 <dialog id=box><form id=form></form></dialog>
 <script>
 const $=id=>document.getElementById(id),esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),money=n=>Number(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}),dt=x=>new Date(x+'T12:00').toLocaleDateString('th-TH',{dateStyle:'medium'});
@@ -172,7 +198,7 @@ function switchBank(key){
 let folded=false;
 function chooseBank(k){
  if(pending)return;
- if(bank!==k){folded=false;T=0;switchBank(k);return}
+ if(bank!==k){folded=false;if(T!==4)T=0;switchBank(k);return}
  if(T===1||T===5){folded=false;goto(0);return}
  folded=!folded;bankBar()
 }
@@ -236,7 +262,62 @@ function dashFilter(key){
  $('search').value='';$('filter').value=key;table();$('sub').scrollIntoView({behavior:'smooth'})
 }
 
-function draw(){bankBar();$('compat').hidden=!db.readOnly;
+const signatureMarkup='<section class="reportSign"><span>ลงชื่อ <i></i><br>( <i></i> )<br><strong>ผู้จัดทำรายงาน</strong><br>วันที่ ....... / ....... / ............</span><span>ลงชื่อ <i></i><br>( <i></i> )<br><strong>ผู้ตรวจสอบ</strong><br>วันที่ ....... / ....... / ............</span></section>';
+const reportNames={1:'ยอดเรียกเก็บ',2:'รับชำระจริง','-1':'ค้างชำระ','-2':'ทะเบียนเงินกู้','-3':'ทะเบียนผู้ค้ำประกัน','-4':'สรุปประจำปี'}
+function showReport(n){
+ reportMode=n;$('search').value='';draw();window.scrollTo(0,0)
+}
+function reportHub(){
+ const active=rows().filter(r=>r.terms?.approved||r.pay||r.snap),due=active.filter(r=>!r.pay&&r.terms?.approved),paid=active.filter(r=>r.pay)
+ const late=due.filter(r=>r.terms.end<todayTH())
+ const amount=r=>r.pay?r.pay.principal+r.pay.interest:principal_(r,payKind())+interest_(r)
+ const total=list=>money(add(list,amount))
+ const tile=(n,j,desc,label,color,heading=reportNames[n])=>`<button class="reportTile" onclick="showReport(${n})" style="--tone:${color}"><svg viewBox="0 0 24 24"><path d="${paths[j]}"/></svg><span>›</span><b>${esc(heading)}</b><small>${desc}</small><strong>${label}</strong></button>`
+ $('hero').innerHTML=`<div class="hub">
+ <div class="ledger"><div><small>ยอดรอรับชำระ · ${due.length} สัญญา</small><b>${total(due)} <em>บาท</em></b><span>${bank==='baac'?'เงินต้น 10% ของยอดแรกกู้ พร้อมดอกเบี้ยเท่าปีแรก':'เงินต้นคงเหลือทั้งหมดพร้อมดอกเบี้ย'}</span></div>
+ <div><small>รับชำระแล้ว</small><b>${total(paid)}</b><span>${paid.length} สัญญา</span></div>
+ <div><small>เกินกำหนดแล้ว</small><b>${total(late)}</b><span>รวมอยู่ในยอดรอรับชำระ</span></div></div>
+ <h2>การรับชำระเงิน</h2><div class="deck">
+ ${tile(1,3,'พิมพ์ยอดที่ต้องเก็บและช่องลงชื่อ',due.length+' รายการ','#087964')}
+ ${tile(2,6,'ตรวจยอดเงินต้นและดอกเบี้ยที่ได้รับ',paid.length+' รายการ','#38689a')}
+ ${tile(-1,5,'เลยวันครบกำหนดและยังไม่ได้รับเงิน',late.length+' รายการ','#a65626')}</div>
+ <h2>ทะเบียนและสรุปผล</h2><div class="deck">
+ ${tile(-2,2,'วงเงิน วันทำสัญญา และวันครบกำหนด',rows().length+' รายการ รวมร่าง','#52669a')}
+ ${tile(-3,1,'ผู้ค้ำทั้งสองคนแยกตามสัญญา',rows().length+' รายการ รวมร่าง','#8a538e')}
+ ${tile(-4,4,'ยอดกู้ รับคืน และเงินต้นคงเหลือ',active.length+' สัญญา ไม่รวมร่าง','#14726f')}</div>
+ <div class="row"><h2>รายงานของ${bankName()}</h2>${btn('＋ เพิ่มรายงาน','addReport()','go')}</div>
+ <div class="deck">${db.reports[bank].map((x,j)=>tile(j+3,6,x.mode===1?'ประมาณการ':'รับชำระจริง','เปิดรายงาน','#167266',x.name)).join('')}</div></div>`
+}
+function otherReport(){
+ const mode=reportMode,annual=mode===-4,guards=mode===-3
+ const q=$('search').value.trim().toLowerCase()
+ const data=rows().filter(r=>(!annual||r.pay||r.terms?.approved||r.snap)&&[r.id,member(r.id)[1],...r.g.map(id=>member(id)?.[1])].join(' ').toLowerCase().includes(q))
+ const head=['เลขที่','ผู้กู้',...(annual?['เงินต้น','รับเงินต้น','รับดอกเบี้ย','รวมรับ','ต้นคงเหลือ']:guards?['ผู้ค้ำคนที่ 1','ผู้ค้ำคนที่ 2','สถานะ']:['วันที่กู้','ครบกำหนด','เงินต้น','อัตราต่อปี','สถานะ'])]
+ const f=(r,i)=>esc(r.terms?.profiles?.[i]?.[1]||member(i?r.g[i-1]:r.id)?.[1]||'—')
+ const sums=[0,0,0,0,0]
+ const body=data.map(r=>{
+ const t=r.terms||{},p=r.pay?.principal||0,i=r.pay?.interest||0,status=r.pay?'รับชำระแล้ว':t.approved?'อนุมัติแล้ว':r.snap?'ออกสัญญาแล้ว':'ร่าง'
+ const fields=annual?[r.v,p,i,p+i,balance_(r)].map((v,j)=>{sums[j]+=v;return money(v)}):guards?[f(r,1),f(r,2),status]:[t.start?dt(t.start):'—',t.end?dt(t.end):'—',money(r.v),(t.rate??9)+'%',status]
+ return '<tr><td>'+[r.n,f(r,0),...fields].join('</td><td>')+'</td></tr>'
+ })
+ $('sub').textContent=reportNames[mode];$('sub').dataset.period=bankName()+' • ปีสัญญา พ.ศ. '+Y
+ $('msg').textContent=(offline?'ข้อมูลสมมติ • ':'')+data.length+' รายการ • '+(annual?'ไม่รวมร่าง • หน่วยบาท':'รวมรายการร่าง')+(q?' • กรองตามคำค้น':'')
+ $('bodyRows').innerHTML='<table class=ten><thead><tr><th>'+head.join('</th><th>')+'</th></tr></thead><tbody>'+body.join('')+'<tr><td class=summary colspan=2>รวม '+data.length+' ราย</td>'+(annual?sums.map(v=>'<td>'+money(v)+'</td>').join(''):'<td colspan="'+(head.length-2)+'"></td>')+'</tr></tbody></table>'+signatureMarkup
+}
+function csvReport(){
+ const data=[...document.querySelectorAll('.ten tr')].map(tr=>[...tr.cells].flatMap(c=>['"'+c.innerText.replace(/\n/g,' ').replace(/"/g,'""').replace(/^([=+@-])/,"'$1")+'"',...Array(c.colSpan-1).fill('')]).join(',')).join('\r\n')
+ const a=document.createElement('a');a.download=bankName()+'-'+Y+'-'+$('sub').textContent+'.csv'
+ a.href=URL.createObjectURL(new Blob(['\ufeff',data],{type:'text/csv;charset=utf-8'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
+}
+
+let largeReport=true;
+function sizeReports(){
+ $('app').classList.toggle('wide',T===4&&largeReport);
+ $('expandReport').hidden=T!==4;
+ $('expandReport').textContent=largeReport?'☰ เมนู':'ขยายจอ'
+}
+function toggleReports(){largeReport=!largeReport;sizeReports()}
+function draw(){bankBar();$('compat').hidden=!db.readOnly;sizeReports();
 const main=document.querySelector('main');main.classList.toggle('home',T===0);main.dataset.bank=bank;
 
 let a=rows(),v=add(a,r=>r.v),paid=a.filter(r=>r.pay),p=add(paid,r=>r.pay.principal),i=add(paid,r=>r.pay.interest),pc=a.length?Math.round(100*paid.length/a.length):0,closed=year().closed;
@@ -244,6 +325,13 @@ $('year').innerHTML=Object.keys(db.y).map(y=>'<option value="'+y+'" '+(+y===Y?'s
 if(offline)$('demo').textContent='โหมดทดลอง • ใช้ข้อมูลสมมติเท่านั้น';
 $('title').textContent=(T===4?'รายงานประจำปี พ.ศ. '+Y:titles[T]+(T===1||T===5?'':' ปี '+Y))+(T===1?'':T===5?' • ทุกธนาคาร':' • '+bankName())+(closed?' • ปิดปีแล้ว':'');
 document.querySelector('main>.panel').hidden=T===6;if(T===6)return contracts();
+if(T===4){
+ $('hero').innerHTML='';$('bodyRows').innerHTML='';
+ document.querySelector('main>.panel').hidden=!reportMode;
+ if(!reportMode)return reportHub();
+ $('actions').innerHTML=btn('← รายงานทั้งหมด','showReport(0)')+btn('CSV สำหรับ Excel','csvReport()')+btn('พิมพ์ / บันทึก PDF','window.print()','go')
+ $('filter').hidden=true;$('search').hidden=false;return table()
+}
 $('hero').innerHTML=T===0?dashboard(a,v,p,i):T===4?'<div class=grid>'+[['เงินต้นรวม',v,'วงเงิน 1,000,000 บาท'],['วงเงินคงเหลือ',1e6-v,a.length+' ราย รวมรายการร่าง'],['ดอกเบี้ยตามสัญญา',add(a,interest_),'ตามอัตราแต่ละสัญญา'],['ยอดรับชำระ',p+i,'เงินต้นและดอกเบี้ย']].map(x=>'<article><small>'+x[0]+' (บาท)</small><strong>'+money(x[1])+'</strong><small>'+x[2]+'</small></article>').join('')+'</div><div class=pair><article><h2>การบันทึกรับชำระ</h2><div class=row style="margin-top:16px;gap:24px"><div class=ring style="background:conic-gradient(#099780 '+pc+'%,#e9eff3 0)"><b>'+pc+'%</b></div><div>รับชำระแล้ว　<b>'+paid.length+' ราย</b><br>ยังไม่บันทึก　<b>'+(a.length-paid.length)+' ราย</b><small>เฉพาะดอกเบี้ย '+paid.filter(r=>!r.pay.principal).length+' ราย</small></div></div></article><article><h2>การจัดสรรวงเงิน</h2><div class=bar><div style="width:'+v/10000+'%"></div></div><small>จัดสรรแล้ว '+(v/10000).toFixed(1)+'%　•　สมาชิก '+Object.keys(db.m).length+' คน</small><p>รับเงินต้น '+money(p)+'　 /　ดอกเบี้ย '+money(i)+'</p>'+btn('ตรวจรายการที่ยังไม่พร้อม ('+a.filter(todo).length+')','review()')+'</article></div>':'';
 $('sub').textContent=['รายการเงินกู้','ทะเบียนกลาง • แสดงข้อมูลปี '+Y,'จัดสรรเงินกู้','รับเงินปีละครั้ง','เงินต้นและดอกเบี้ย','ล่าสุด 30 รายการ'][T];
 $('filter').hidden=T===1||T===5;$('search').hidden=T===5;
@@ -253,7 +341,7 @@ $('msg').textContent=T===5?'เวลาในประเทศไทย':T===1
 function review(){goto(2);$('filter').value='todo';table()}
 function tenReport(){
  const custom=db.reports[bank][reportMode-3],actual=(custom?.mode??reportMode)===2, q=$('search').value.toLowerCase().replace(/\s/g,'');
- const eligible=rows().filter(r=>actual?r.pay?.type===payKind():r.terms?.approved&&!r.pay);
+ const eligible=rows().filter(r=>actual?r.pay:r.terms?.approved&&!r.pay&&(reportMode!==-1||r.terms.end<todayTH()));
  const data=eligible.filter(r=>(r.id+member(r.id)[1]+(r.terms?.profiles?.[0]?.[1]||'')).toLowerCase().replace(/\s/g,'').includes(q));
  const totals=[0,0,0,0,0,0],fmt=n=>money(n/100),cents=n=>Math.round(n*100);
  const lines=data.map(r=>{
@@ -267,13 +355,15 @@ function tenReport(){
  $('sub').dataset.period=bankName()+' • ปีสัญญา พ.ศ. '+Y;
  if(custom)$('sub').textContent=custom.name;
  $('msg').textContent=(offline?'ตัวอย่างข้อมูลสมมติ • ':'')+data.length+' จาก '+eligible.length+' ราย • หน่วยบาท'+(q?' • กรองตามคำค้น':'')+' — '+(bank==='gsb'?'ชำระเงินต้นคงเหลือทั้งหมดพร้อมดอกเบี้ย':actual?'กรณีชำระเงินต้นร้อยละ 10 ของเงินต้นตามสัญญากู้ครั้งแรก พร้อมดอกเบี้ย โดยชำระเงินต้นไม่เกินยอดคงเหลือ':'เฉพาะสัญญาที่อนุมัติแล้วและยังไม่ได้รับชำระ คำนวณเงินต้นร้อยละ 10 ของเงินต้นตามสัญญากู้ครั้งแรก ไม่เกินยอดคงเหลือ พร้อมดอกเบี้ย');
+ if(reportMode===-1){$('sub').textContent='รายงานค้างชำระ';$('msg').textContent=(offline?'ข้อมูลสมมติ • ':'')+data.length+' ราย • เกินกำหนด ณ '+dt(todayTH())+' • ไม่รวมดอกเบี้ยผิดนัด'}
+ if(actual)$('msg').textContent=(offline?'ข้อมูลสมมติ • ':'')+data.length+' จาก '+eligible.length+' ราย • ยอดตามที่รับจริง หน่วยบาท';
  $('hero').innerHTML='<div class=grid>'+[bank==='gsb'?'เงินต้นทั้งหมด':'เงินต้น 10%','ดอกเบี้ย',actual?'รวมรับจริง':'รวมประมาณการ',actual?'ต้นคงเหลือ':'ต้นหลังชำระตามแผน'].map((label,i)=>'<article><small>'+label+'</small><strong>'+fmt(totals[i+2])+'</strong>บาท</article>').join('')+'</div>';
  const headers=['เลขที่<br>สัญญา','ชื่อผู้กู้',actual?'วันที่รับชำระ':'วันครบกำหนด','เงินต้น<br>แรกกู้','เงินต้น<br>ก่อนชำระ',bank==='gsb'?'เงินต้น<br>ทั้งหมด':'เงินต้น<br>ร้อยละ 10','ดอกเบี้ย',actual?'รวมเงิน<br>ที่รับชำระ':'รวมยอด<br>ประมาณการ','เงินต้น<br>คงเหลือ'];
  const cols=custom?[0,1,...custom.cols]:headers.map((_,i)=>i);
  $('bodyRows').innerHTML='<table class=ten><thead><tr><th>'+cols.map(i=>headers[i]).join('</th><th>')+'</th><th>ลงชื่อผู้ชำระเงิน</th></tr></thead><tbody>'+lines.map(row=>'<tr><td>'+cols.map(i=>row[i]).join('</td><td>')+'</td><td class=payer></td></tr>').join('')+(lines.length?'':'<tr><td colspan="'+(cols.length+1)+'">ไม่มีรายการ</td></tr>')+'<tr><td class=summary colspan=2>รวม '+data.length+' ราย</td><td>'+cols.slice(2).map(i=>i===2?'':fmt(totals[i-3])).join('</td><td>')+'</td><td></td></tr></tbody></table><section class="reportSign"><span>ลงชื่อ <i></i><br>( <i></i> )<br><strong>ผู้จัดทำรายงาน</strong><br>วันที่ ....... / ....... / ............</span><span>ลงชื่อ <i></i><br>( <i></i> )<br><strong>ผู้ตรวจสอบ</strong><br>วันที่ ....... / ....... / ............</span></section>'
 }
 function table(){
-if(T===4&&reportMode)return tenReport();
+if(T===4&&reportMode)return reportMode < -1?otherReport():tenReport();
 let q=$('search').value.toLowerCase().replace(/\s/g,''),f=$('filter').value,lines=[],h=['ลำดับ|ผู้กู้|เงินต้น|ดอกเบี้ย|สถานะ|จัดการ','รหัส|ชื่อสมาชิก|บ้านเลขที่|อายุ|โทรศัพท์|กู้ปีนี้ ('+bankName()+')|ค้ำปีนี้ ('+bankName()+')|จัดการ','ลำดับ|ผู้กู้|เงินต้น|ต่างจากปีก่อน|ผู้ค้ำ 2 คน|สถานะ|จัดการ','ลำดับ|ผู้กู้|ดอกเบี้ย|รับเงินต้น|ต้นคงเหลือ|วันที่รับ|สถานะ','ลำดับ|ผู้กู้|เงินต้น|ดอกเบี้ย|ยอดรวม|รับแล้ว|เงินต้นคงเหลือ','วันที่และเวลา|กิจกรรม|อ้างอิง|รายละเอียด'][T];
 if(T===5)lines=db.logs.map(x=>x.map((v,j)=>esc(j===1?({report:'เพิ่มรายงาน',new:'เปิดปี',approve:'อนุมัติเงินกู้',annual:'แก้สมาชิกเฉพาะปี',member:'ข้อมูลสมาชิก',pay:'รับชำระ',save:'บันทึกเงินกู้',dates:'วันที่เริ่มต้นสำหรับร่าง',remove:'ลบร่าง',close:'ปิดปี'}[v]||v):v)));
 else (T===1?Object.keys(db.m):rows().map(r=>r.id)).forEach((id,j)=>{
