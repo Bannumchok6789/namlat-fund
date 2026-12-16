@@ -23,7 +23,7 @@ function interest_(r){
 function changeFund_(db,a){
  const y=db.y[a.y],r=y.rows.find(z=>z.id===a.id);
  const check=(ok,msg)=>{if(!ok)throw Error(msg)};
- const person=id=>y.people?.[id]||db.m[id];
+ const person=id=>addressFor_(db,y.people?.[id]||db.m[id]);
  if(a.k==='member'||a.k==='annual'){
   let p=a.p;
   check(Array.isArray(p)&&p.length===17&&p.every(t=>typeof t==='string'&&t.length<=100)&&/^M\d+$/.test(p[0]),'ตรวจข้อมูลสมาชิก');
@@ -86,6 +86,10 @@ function changeFund_(db,a){
   y.rows.find(x=>x.id===a.id).terms={...c,start,end,rate,approved:false};return
  }
  if(a.k==='pay'){
+  if(priorLoan_(a.bank,a.y,r)){
+   check(!r.pay&&!r.flag&&iso_(a.d)&&(!y.s||a.d>=y.s),'ตรวจวันที่หรือยอดเดิม และห้ามรับซ้ำ');
+   r.pay={date:a.d,type:a.type,principal:principal_(r,a.type),interest:interest_(r)};return
+  }
   check(r?.terms?.approved&&a.d>=r.terms.start,'ต้องอนุมัติก่อนและตรวจวันที่รับเงิน');
   const amount=interest_(r),principal=principal_(r,a.type);
   apply_({...db,y:{...db.y,[a.y]:{...y,s:r.terms.start}}},{...a,type:a.type==='ten'?'interest':a.type});
@@ -100,10 +104,23 @@ function setupBooks_(db){
   db.reports={baac:[],gsb:[]}
  }
 }
+
+function addressFor_(db,p){
+ if(!p||!p[0]||!db.address)return p;
+ const copy=p.slice();
+ db.address.forEach((v,i)=>{if(!String(copy[11+i]??'').trim())copy[11+i]=v});
+ return copy
+}
+function priorLoan_(bank,y,r){return bank==='baac'&&+y===2568&&!!r?.key&&!r.terms}
 function bankChange_(db,a){
  setupBooks_(db);
  if(!['baac','gsb'].includes(a.bank)||!Number.isInteger(a.y)||!db.books[a.bank][a.y])throw Error('ตรวจธนาคารและปี');
  if(a.k==='pay'&&a.type!==(a.bank==='baac'?'ten':'full'))throw Error('วิธีรับชำระไม่ตรงกับธนาคาร');
+ if(a.k==='address'){
+  const v=a.address;
+  if(!Array.isArray(v)||v.length!==5||!v.every(x=>typeof x==='string'&&x.trim()&&x.length<=75)||!/^\d{1,3}$/.test(v[0])||!/^\d{5}$/.test(v[4]))throw Error('ตรวจหมู่และรหัสไปรษณีย์');
+  db.address=v.map(x=>x.trim());return
+ }
  if(a.k==='report'){
   const list=db.reports[a.bank];
   if(typeof a.name!=='string'||!a.name.trim()||a.name.length>65||list.some(x=>x.name===a.name.trim())||list.length>=80||![1,2].includes(a.mode)||!Array.isArray(a.cols)||!a.cols.length||a.cols.length>7||!a.cols.every(i=>Number.isInteger(i)&&i>=2&&i<=8)||new Set(a.cols).size!==a.cols.length)throw Error('ตรวจชื่อและคอลัมน์รายงาน');

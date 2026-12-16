@@ -225,7 +225,7 @@ try{bankChange_(structuredClone(db),structuredClone(a))}catch(e){pending=false;d
 requestData(a,db.rev)}
 const titles=['ภาพรวม','ทะเบียนสมาชิกกลาง','จัดสรรและอนุมัติ','รับชำระเงิน','รายงานประจำปี','ประวัติการบันทึก'],paths=['M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z','M3 20v-2q0-5 7-5t7 5v2M14 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M18 4q6 4 0 7M19 14q3 1 3 6','M3 6h18v13H3z M3 10h18 M7 15h3','M3 6h18v13H3z M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0','M3 3v18h18M8 16V9m5 7V4m5 12v-5','M3 12a9 9 0 1 0 3-7L3 8m0-5v5h5m4 0v5l3 2'];
 let reportMode=0;function goto(i){folded=false;if(i!==4)reportMode=0;T=i;$('search').value=$('filter').value='';draw()}
-const todo=r=>!r.pay&&!r.terms?.approved,add=(a,f)=>a.reduce((s,r)=>s+f(r),0),badge=(s,w=false)=>'<span class="'+(w?'warn':'badge')+'">'+s+'</span>';
+const legacy=r=>priorLoan_(bank,Y,r),issued=r=>legacy(r)||r.terms?.approved,todo=r=>!r.pay&&!issued(r),add=(a,f)=>a.reduce((s,r)=>s+f(r),0),badge=(s,w=false)=>'<span class="'+(w?'warn':'badge')+'">'+s+'</span>';
 function landscape(){
  const trees=[190,221,248,377,404,436,498,542,564].map((x,i)=>`<g transform="translate(${x},165) scale(${.55+(i%4)*.17})"><path d="M0 5v-41" stroke="#163d3e" stroke-width="5"/><ellipse cy="-43" rx="13" ry="29" fill="#205857"/><ellipse cx="-4" cy="-48" rx="8" ry="22" fill="#37796b"/></g>`).join('')
  return `<svg class="fields" aria-hidden="true" viewBox="0 0 600 250" preserveAspectRatio="none">
@@ -249,7 +249,7 @@ function landscape(){
 }
 function dashboard(a,v,p,i){
  const paid=a.filter(r=>r.pay).length,drafts=a.filter(todo).length,waiting=a.length-paid-drafts;
- const cards=[['ดอกเบี้ยรวม',add(a,interest_),'รวมรายการร่าง',4],['รับชำระแล้ว',p+i,'เงินต้น '+money(p)+' บาท',3],['ยอดรอรับชำระ',add(a.filter(r=>r.terms?.approved&&!r.pay),r=>principal_(r,payKind())+interest_(r)),waiting+' สัญญาที่อนุมัติแล้ว',2]]
+ const cards=[['ดอกเบี้ยรวม',add(a,interest_),'รวมรายการร่าง',4],['รับชำระแล้ว',p+i,'เงินต้น '+money(p)+' บาท',3],['ยอดรอรับชำระ',add(a.filter(r=>issued(r)&&!r.pay),r=>principal_(r,payKind())+interest_(r)),waiting+' สัญญาที่อนุมัติแล้ว',2]]
  const segments=[['รอตรวจสอบ',drafts,'#e8a43e','todo'],['รอรับชำระ',waiting,'#6789c9','due'],['รับชำระแล้ว',paid,'var(--accent)','paid']]
  return `<div class="overview"><div class="vista">${landscape()}<div>เงินต้นจัดสรรรวม · ${a.length} รายการ</div><strong>${money(v)} <span>บาท</span></strong>
  <div class="meter"><i style="width:${v/10000}%"></i></div>
@@ -268,8 +268,8 @@ function showReport(n){
  reportMode=n;$('search').value='';draw();window.scrollTo(0,0)
 }
 function reportHub(){
- const active=rows().filter(r=>r.terms?.approved||r.pay||r.snap),due=active.filter(r=>!r.pay&&r.terms?.approved),paid=active.filter(r=>r.pay)
- const late=due.filter(r=>r.terms.end<todayTH())
+ const active=rows().filter(r=>issued(r)||r.pay||r.snap),due=active.filter(r=>!r.pay&&issued(r)),paid=active.filter(r=>r.pay)
+ const late=due.filter(r=>(r.terms?.end||year().e||'9999-12-31')<todayTH())
  const amount=r=>r.pay?r.pay.principal+r.pay.interest:principal_(r,payKind())+interest_(r)
  const total=list=>money(add(list,amount))
  const tile=(n,j,desc,label,color,heading=reportNames[n])=>`<button class="reportTile" onclick="showReport(${n})" style="--tone:${color}"><svg viewBox="0 0 24 24"><path d="${paths[j]}"/></svg><span>›</span><b>${esc(heading)}</b><small>${desc}</small><strong>${label}</strong></button>`
@@ -291,12 +291,12 @@ function reportHub(){
 function otherReport(){
  const mode=reportMode,annual=mode===-4,guards=mode===-3
  const q=$('search').value.trim().toLowerCase()
- const data=rows().filter(r=>(!annual||r.pay||r.terms?.approved||r.snap)&&[r.id,member(r.id)[1],...r.g.map(id=>member(id)?.[1])].join(' ').toLowerCase().includes(q))
+ const data=rows().filter(r=>(!annual||r.pay||issued(r)||r.snap)&&[r.id,member(r.id)[1],...r.g.map(id=>member(id)?.[1])].join(' ').toLowerCase().includes(q))
  const head=['เลขที่','ผู้กู้',...(annual?['เงินต้น','รับเงินต้น','รับดอกเบี้ย','รวมรับ','ต้นคงเหลือ']:guards?['ผู้ค้ำคนที่ 1','ผู้ค้ำคนที่ 2','สถานะ']:['วันที่กู้','ครบกำหนด','เงินต้น','อัตราต่อปี','สถานะ'])]
  const f=(r,i)=>esc(r.terms?.profiles?.[i]?.[1]||member(i?r.g[i-1]:r.id)?.[1]||'—')
  const sums=[0,0,0,0,0]
  const body=data.map(r=>{
- const t=r.terms||{},p=r.pay?.principal||0,i=r.pay?.interest||0,status=r.pay?'รับชำระแล้ว':t.approved?'อนุมัติแล้ว':r.snap?'ออกสัญญาแล้ว':'ร่าง'
+ const t=r.terms||{},p=r.pay?.principal||0,i=r.pay?.interest||0,status=r.pay?'รับชำระแล้ว':legacy(r)?'กู้แล้ว':t.approved?'อนุมัติแล้ว':r.snap?'ออกสัญญาแล้ว':'ร่าง'
  const fields=annual?[r.v,p,i,p+i,balance_(r)].map((v,j)=>{sums[j]+=v;return money(v)}):guards?[f(r,1),f(r,2),status]:[t.start?dt(t.start):'—',t.end?dt(t.end):'—',money(r.v),(t.rate??9)+'%',status]
  return '<tr><td>'+[r.n,f(r,0),...fields].join('</td><td>')+'</td></tr>'
  })
@@ -335,20 +335,20 @@ if(T===4){
 $('hero').innerHTML=T===0?dashboard(a,v,p,i):T===4?'<div class=grid>'+[['เงินต้นรวม',v,'วงเงิน 1,000,000 บาท'],['วงเงินคงเหลือ',1e6-v,a.length+' ราย รวมรายการร่าง'],['ดอกเบี้ยตามสัญญา',add(a,interest_),'ตามอัตราแต่ละสัญญา'],['ยอดรับชำระ',p+i,'เงินต้นและดอกเบี้ย']].map(x=>'<article><small>'+x[0]+' (บาท)</small><strong>'+money(x[1])+'</strong><small>'+x[2]+'</small></article>').join('')+'</div><div class=pair><article><h2>การบันทึกรับชำระ</h2><div class=row style="margin-top:16px;gap:24px"><div class=ring style="background:conic-gradient(#099780 '+pc+'%,#e9eff3 0)"><b>'+pc+'%</b></div><div>รับชำระแล้ว　<b>'+paid.length+' ราย</b><br>ยังไม่บันทึก　<b>'+(a.length-paid.length)+' ราย</b><small>เฉพาะดอกเบี้ย '+paid.filter(r=>!r.pay.principal).length+' ราย</small></div></div></article><article><h2>การจัดสรรวงเงิน</h2><div class=bar><div style="width:'+v/10000+'%"></div></div><small>จัดสรรแล้ว '+(v/10000).toFixed(1)+'%　•　สมาชิก '+Object.keys(db.m).length+' คน</small><p>รับเงินต้น '+money(p)+'　 /　ดอกเบี้ย '+money(i)+'</p>'+btn('ตรวจรายการที่ยังไม่พร้อม ('+a.filter(todo).length+')','review()')+'</article></div>':'';
 $('sub').textContent=['รายการเงินกู้','ทะเบียนกลาง • แสดงข้อมูลปี '+Y,'จัดสรรเงินกู้','รับเงินปีละครั้ง','เงินต้นและดอกเบี้ย','ล่าสุด 30 รายการ'][T];
 $('filter').hidden=T===1||T===5;$('search').hidden=T===5;
-$('actions').innerHTML=[btn('จัดการเงินกู้ →','goto(2)'),btn('+ เพิ่มสมาชิกกลาง','editMember(-1)','go'),closed?'':btn('+ เลือกผู้กู้จากทะเบียน','edit(-1)','go')+' '+btn('วันที่เริ่มต้นสำหรับร่าง','dates()'),closed?'':btn('ปิดปี','closeYear()'),reportButtons(),''][T];
+$('actions').innerHTML=[btn('จัดการเงินกู้ →','goto(2)'),btn('ตั้งค่าที่อยู่กลาง','sharedAddress()')+btn('+ เพิ่มสมาชิกกลาง','editMember(-1)','go'),closed?'':btn('+ เลือกผู้กู้จากทะเบียน','edit(-1)','go')+' '+btn('วันที่เริ่มต้นสำหรับร่าง','dates()'),closed?'':btn('ปิดปี','closeYear()'),reportButtons(),''][T];
 $('msg').textContent=T===5?'เวลาในประเทศไทย':T===1?'เพิ่มครั้งเดียว • เลือกแก้ทะเบียนกลางหรือแก้เฉพาะปี':(year().s?dt(year().s)+' ถึง '+dt(year().e):'ยังไม่ตั้งวันทำสัญญา')+' • ยอดต่างปีใช้เปรียบเทียบ ไม่มีการหักกลบหนี้อัตโนมัติ';table()
 }
 function review(){goto(2);$('filter').value='todo';table()}
 function tenReport(){
  const custom=db.reports[bank][reportMode-3],actual=(custom?.mode??reportMode)===2, q=$('search').value.toLowerCase().replace(/\s/g,'');
- const eligible=rows().filter(r=>actual?r.pay:r.terms?.approved&&!r.pay&&(reportMode!==-1||r.terms.end<todayTH()));
+ const eligible=rows().filter(r=>actual?r.pay:issued(r)&&!r.pay&&(reportMode!==-1||(r.terms?.end||year().e||'9999-12-31')<todayTH()));
  const data=eligible.filter(r=>(r.id+member(r.id)[1]+(r.terms?.profiles?.[0]?.[1]||'')).toLowerCase().replace(/\s/g,'').includes(q));
  const totals=[0,0,0,0,0,0],fmt=n=>money(n/100),cents=n=>Math.round(n*100);
  const lines=data.map(r=>{
   const principal=cents(actual?r.pay.principal:principal_(r,payKind())),interest=cents(interest_(r)),opening=cents(r.v);
   const values=[cents(baseLoan_(r)),opening,principal,interest,principal+interest,opening-principal];
   values.forEach((v,i)=>totals[i]+=v);
-  return [r.n,esc(r.terms?.profiles?.[0]?.[1]||member(r.id)[1]),dt(actual?r.pay.date:r.terms.end),...values.map(fmt)]
+  return [r.n,esc(r.terms?.profiles?.[0]?.[1]||member(r.id)[1]),(actual?dt(r.pay.date):(r.terms?.end||year().e)?dt(r.terms?.end||year().e):'—'),...values.map(fmt)]
  });
  $('filter').hidden=true;
  $('sub').textContent=actual?'รายงานสรุปการรับชำระเงินต้นและดอกเบี้ยตามสัญญากู้เงิน':'รายงานประมาณการชำระเงินต้นและดอกเบี้ยตามสัญญากู้เงิน';
@@ -365,20 +365,20 @@ function tenReport(){
 function table(){
 if(T===4&&reportMode)return reportMode < -1?otherReport():tenReport();
 let q=$('search').value.toLowerCase().replace(/\s/g,''),f=$('filter').value,lines=[],h=['ลำดับ|ผู้กู้|เงินต้น|ดอกเบี้ย|สถานะ|จัดการ','รหัส|ชื่อสมาชิก|บ้านเลขที่|อายุ|โทรศัพท์|กู้ปีนี้ ('+bankName()+')|ค้ำปีนี้ ('+bankName()+')|จัดการ','ลำดับ|ผู้กู้|เงินต้น|ต่างจากปีก่อน|ผู้ค้ำ 2 คน|สถานะ|จัดการ','ลำดับ|ผู้กู้|ดอกเบี้ย|รับเงินต้น|ต้นคงเหลือ|วันที่รับ|สถานะ','ลำดับ|ผู้กู้|เงินต้น|ดอกเบี้ย|ยอดรวม|รับแล้ว|เงินต้นคงเหลือ','วันที่และเวลา|กิจกรรม|อ้างอิง|รายละเอียด'][T];
-if(T===5)lines=db.logs.map(x=>x.map((v,j)=>esc(j===1?({report:'เพิ่มรายงาน',new:'เปิดปี',approve:'อนุมัติเงินกู้',annual:'แก้สมาชิกเฉพาะปี',member:'ข้อมูลสมาชิก',pay:'รับชำระ',save:'บันทึกเงินกู้',dates:'วันที่เริ่มต้นสำหรับร่าง',remove:'ลบร่าง',close:'ปิดปี'}[v]||v):v)));
+if(T===5)lines=db.logs.map(x=>x.map((v,j)=>esc(j===1?({address:'ที่อยู่กลาง',report:'เพิ่มรายงาน',new:'เปิดปี',approve:'อนุมัติเงินกู้',annual:'แก้สมาชิกเฉพาะปี',member:'ข้อมูลสมาชิก',pay:'รับชำระ',save:'บันทึกเงินกู้',dates:'วันที่เริ่มต้นสำหรับร่าง',remove:'ลบร่าง',close:'ปิดปี'}[v]||v):v)));
 else (T===1?Object.keys(db.m):rows().map(r=>r.id)).forEach((id,j)=>{
 let r=rows().find(x=>x.id===id),p=member(id);
 if(!(id+db.m[id][1]+p[1]+(db.m[id][16]||'')+(r?.g||[]).map(x=>member(x)[1]).join('')).toLowerCase().replace(/\s/g,'').includes(q))return;
 if(T===1)return lines.push([esc(id),esc(db.m[id][1])+(year().people?.[id]?'<small>ปี '+Y+' • '+nameOf(id)+'</small>':''),esc(db.m[id][5]),esc(age_(db.m[id][10],todayTH())??'—'),esc(db.m[id][16]||'—'),r?money(r.v):'—',rows().filter(x=>x.g.includes(id)).length,btn('แก้ทะเบียนกลาง','editMember('+j+')')+(year().closed?'':btn('แก้เฉพาะปี '+Y,'editMember('+j+',true)'))]);
 if(f==='due'&&(r.pay||todo(r))||f==='todo'&&!todo(r)||f==='paid'&&!r.pay||f==='wait'&&r.pay)return;
-let prev=db.y[Y-1]?.rows.find(x=>x.id===id),line=[r.n,nameOf(id)+'<small>'+esc(id)+'</small>'],status=todo(r)?badge(r.flag?'ตรวจยอด':r.terms?'รออนุมัติ':'ร่าง',true):r.pay?badge(r.pay.principal?(balance_(r)?'ต้น 10% + ดอกเบี้ย':'ปิดหนี้แล้ว'):'เฉพาะดอกเบี้ย'):badge('อนุมัติแล้ว'),editBtn=year().closed||r.pay||r.snap||r.terms?.approved?'ล็อกแล้ว':btn(todo(r)?'ตรวจสอบ':'แก้ไข','edit('+j+')')+(r.terms&&!r.flag?btn('อนุมัติ','approveLoan('+j+')','go'):'');
+let prev=db.y[Y-1]?.rows.find(x=>x.id===id),line=[r.n,nameOf(id)+'<small>'+esc(id)+'</small>'],status=todo(r)?badge(r.flag?'ตรวจยอด':r.terms?'รออนุมัติ':'ร่าง',true):r.pay?badge(r.pay.principal?(balance_(r)?'ต้น 10% + ดอกเบี้ย':'ปิดหนี้แล้ว'):'เฉพาะดอกเบี้ย'):badge(legacy(r)?'กู้แล้ว • ปี 2568':'อนุมัติแล้ว'),editBtn=year().closed||r.pay||r.snap||issued(r)?'ล็อกแล้ว':btn(todo(r)?'ตรวจสอบ':'แก้ไข','edit('+j+')')+(r.terms&&!r.flag?btn('อนุมัติ','approveLoan('+j+')','go'):'');
 if(T===0)line.push(money(r.v),money(interest_(r)),status,editBtn);
 if(T===2)line.push(money(r.v)+(r.terms?.start?'<small>'+r.terms.rate+'% • '+dt(r.terms.start)+' – '+dt(r.terms.end)+'</small>':''),db.y[Y-1]?money(r.v-(prev?.v||0)):'—',r.g.map(nameOf).join('<br>')||'ยังไม่เลือก',status,editBtn);
-if(T===3)line.push(money(interest_(r)),r.pay?money(r.pay.principal):'—',money(balance_(r)),r.pay?dt(r.pay.date):'—',r.pay||!r.terms?.approved||year().closed?status:btn('รับชำระ','pay('+j+')','go'));
+if(T===3)line.push(money(interest_(r)),r.pay?money(r.pay.principal):'—',money(balance_(r)),r.pay?dt(r.pay.date):'—',r.pay||!issued(r)||year().closed?status:btn('รับชำระ','pay('+j+')','go'));
 if(T===4)line.push(...[r.v,interest_(r),principal_(r,payKind())+interest_(r),r.pay?r.pay.interest+r.pay.principal:0,r.v-(r.pay?.principal||0)].map(money));
 lines.push(line)});
 $('bodyRows').innerHTML='<table><thead><tr><th>'+h.split('|').join('</th><th>')+'</th></tr></thead><tbody>'+lines.map(x=>'<tr><td>'+x.join('</td><td>')+'</td></tr>').join('')+'</tbody></table>'+(lines.length?'':'<p>ไม่มีรายการ</p>')}
-function modal(t,html,fn){$('form').innerHTML='<h2>'+(T===1?'':bankName()+' • ')+t+'</h2>'+html+'<br><button class=go>ยืนยันบันทึก</button> <button type=button onclick="$(\'box\').close()">ยกเลิก</button>';$('form').onsubmit=e=>{e.preventDefault();fn(Object.fromEntries(new FormData(e.target)))};$('box').showModal()}
+function modal(t,html,fn){$('form').innerHTML='<h2>'+(T===1||t==='ที่อยู่กลาง'?'':bankName()+' • ')+t+'</h2>'+html+'<br><button class=go>ยืนยันบันทึก</button> <button type=button onclick="$(\'box\').close()">ยกเลิก</button>';$('form').onsubmit=e=>{e.preventDefault();fn(Object.fromEntries(new FormData(e.target)))};$('box').showModal()}
 const field=(t,n,v='',type='text')=>'<label>'+t+'<input required name="'+n+'" type="'+type+'" value="'+esc(v)+'"></label>';
 function removeDraft(i){if(confirm('ลบร่างปีนี้?'))send({k:'remove',id:rows()[i].id})}
 function openYear(){

@@ -1,16 +1,26 @@
 const todayTH=()=>new Date(Date.now()+25200000).toISOString().slice(0,10);
 function editMember(i,annual=false){
  const id=Object.keys(db.m)[i],p=annual?member(id):db.m[id]||['M'+String(Math.max(0,...Object.keys(db.m).map(x=>+x.slice(1)))+1).padStart(3,'0')];
+ const defaultP=addressFor_(db,p);
  const old=String(p[1]||'').match(/^(นางสาว|นาง|นาย|น\.ส\.)\s*(\S+)\s+(.+)$/)||[],title=p[7]||(old[1]==='นางสาว'?'น.ส.':old[1]);
  const info=['','','เลขประชาชน 13 หลัก','','','บ้านเลขที่','','','ชื่อ','นามสกุล','วันเดือนปีเกิด','หมู่','ตำบล','อำเภอ','จังหวัด','รหัสไปรษณีย์','โทรศัพท์'];
  const fields=[7,8,9,10,4,2,16,5,11,12,13,14,15].map(j=>{
  if(j===7)return '<label>คำนำหน้า<select name="7" required><option value="">เลือก</option>'+['นาย','นาง','น.ส.'].map(t=>'<option '+(t===title?'selected':'')+'>'+t+'</option>').join('')+'</select></label>';
  if(j===4)return '<label>อายุวันนี้<input id=ageToday readonly></label>';
- return field(info[j],j,p[j]||(j===8?old[2]:j===9?old[3]:''),j===10?'date':'text').replace(' required ',j===2&&id?' readonly ':' required ')
+ const section=j===5?'<div class="row" style="grid-column:1/-1;padding:10px;background:#edf7f4;border-radius:10px"><b>ที่อยู่สมาชิก</b><button type="button" id="useCentral">ใช้ที่อยู่กลาง</button><small id="addressNote" role="status">เติมเฉพาะช่องว่าง ยกเว้นบ้านเลขที่</small></div>':'';
+ return section+field(info[j],j,defaultP[j]||(j===8?old[2]:j===9?old[3]:''),j===10?'date':'text').replace(' required ',j===2&&id?' readonly ':' required ')
  }).join('');
  modal((annual?'แก้เฉพาะปี '+Y:id?'ทะเบียนกลาง':'เพิ่มสมาชิกกลาง')+' • '+esc(p[0]),'<small>'+(annual?'ใช้กับปีที่เลือกเท่านั้น':'รายการกู้เดิมเก็บข้อมูลแยกตามปี')+'</small><div class=details>'+fields+'</div>'+Object.entries(db.y).filter(([y,o])=>id&&o.rows.some(x=>x.id===id||x.g.includes(id))).map(([y,o])=>'<small>'+y+' • กู้ '+money(o.rows.find(x=>x.id===id)?.v||0)+' • ค้ำ '+o.rows.filter(x=>x.g.includes(id)).map(x=>esc((o.people?.[x.id]||db.m[x.id])[1])).join(', ')+'</small>').join(''),f=>{
  const v=Array.from({length:17},(_,j)=>(f[j]||'').trim());v[0]=p[0];v[16]=v[16].replace(/[- ]/g,'');send({k:annual?'annual':'member',p:v})
  });
+ $('useCentral').onclick=()=>{
+  let count=0;
+  centralValues().forEach((value,i)=>{
+   const input=$('form').elements.namedItem(String(i+11));
+   if(!input.value.trim()){input.value=value;count++}
+  });
+  $('addressNote').textContent=count?'เติมแล้ว '+count+' ช่อง ตรวจสอบก่อนบันทึก':'กรอกครบแล้ว คงที่อยู่เดิมไว้';
+ };
  const dob=$('form').elements.namedItem('10');dob.max=todayTH();dob.oninput=()=>$('ageToday').value=age_(dob.value,todayTH())??(p[4]?'ปีเกิด '+p[4]:'');dob.oninput()
 }
 function edit(i){
@@ -30,3 +40,11 @@ function approveLoan(i){
  const r=rows()[i],t=r.terms;
  modal('อนุมัติเงินกู้เลขที่ '+r.n,'<p>'+nameOf(r.id)+' • '+money(r.v)+' บาท</p><p>ผู้ค้ำ '+r.g.map(nameOf).join(' และ ')+'</p><p>'+dt(t.start)+' ถึง '+dt(t.end)+'</p><p>'+t.rate+'% ต่อปี • ดอกเบี้ย '+money(interest_(r))+' บาท</p><strong>ชำระงวดนี้ '+money(principal_(r,payKind())+interest_(r))+' บาท</strong><label><input type=checkbox required> ยืนยันอนุมัติและล็อกข้อมูลสัญญา</label>',()=>send({k:'approve',id:r.id}))
 }
+
+function sharedAddress(){
+ const labels=['หมู่ที่','ตำบล','อำเภอ','จังหวัด','รหัสไปรษณีย์'];
+ const v=centralValues();
+ modal('ที่อยู่กลาง','<p>ใช้ร่วมกันทุกปี ทั้งสองธนาคาร สำหรับผู้กู้และผู้ค้ำ เติมเฉพาะช่องว่าง เก็บบ้านเลขที่และข้อมูลที่กรอกไว้เดิม</p><div class=details>'+labels.map((l,i)=>field(l,'ad'+i,v[i])).join('')+'</div>',f=>send({k:'address',address:labels.map((_,i)=>f['ad'+i].trim())}))
+}
+
+function centralValues(){return db.address||['6','บ้านพร้าว','นครไทย','พิษณุโลก','65120']}
