@@ -20,7 +20,9 @@ body:has(#tenPrint),#tenPrint{display:block!important;page:receipts;margin:0;pad
 .receiptPage .reportSign i{width:55mm}
 .receiptPage{width:272mm;height:185mm;display:flex;flex-direction:column;break-after:page}
 .receiptPage:last-child{break-after:auto}
-.receiptPage .reportSign{margin-top:auto;padding:7mm 0 0;font:12pt/1.65 sans-serif}
+.receiptPage tr{break-inside:avoid}
+.receiptPage table:has(+ .reportSign){break-after:avoid}
+.receiptPage .reportSign{break-before:avoid;break-inside:avoid;margin-top:0;padding:7mm 0 0;font:12pt/1.65 sans-serif}
 .receiptPage h2{text-align:center;font-size:16pt;line-height:1.4;margin:0;border-bottom:3px double #b69b66;padding-bottom:2mm}
 .receiptPage h2 small{display:block;font-size:11pt;color:#07594e}
 .receiptPage p{font-size:9.4pt;margin:2mm 0}
@@ -64,21 +66,18 @@ addEventListener('beforeprint',()=>{
  const footer=height(probe.querySelector('.reportSign'))+height(tbody.lastElementChild)
  const sizes=Array.from(tbody.rows,height).slice(0,-1)
  probe.remove()
- let start=0,remaining=sizes.reduce((a,b)=>a+b,0)
- while(start<rows.length){
-  if(remaining+footer<=capacity){pages.push(rows.slice(start));break}
-  let stop=start,used=0
-  while(stop<rows.length-1&&used+sizes[stop]<=capacity){used+=sizes[stop++]}
-  if(stop===start){used=sizes[stop++]}
-  pages.push(rows.slice(start,stop))
-  remaining-=used;start=stop
+ // Fill rows in order. The total and signatures occupy one indivisible slot.
+ let batch=[],used=0
+ sizes.forEach((size,i)=>{
+  if(batch.length && used+size>capacity){
+   pages.push(batch);batch=[];used=0
+  }
+  batch.push(rows[i]);used+=size
+ })
+ if(batch.length && used+footer>capacity){
+  pages.push(batch);batch=[]
  }
- if(pages.length>1){
-  const prev=pages.at(-2),tail=pages.at(-1)
-  let k=rows.length-tail.length,room=capacity-footer-sizes.slice(k).reduce((a,b)=>a+b,0)
-  while(prev.length>tail.length+4 && sizes[k-1]<=room){room-=sizes[--k];tail.unshift(prev.pop())}
- }
- if(!pages.length)pages.push([])
+ pages.push(batch)
  pages.forEach((batch,i)=>{
   const last=i===pages.length-1
   const page=build(last?[...batch,sum]:batch,i,pages.length,last)
@@ -87,7 +86,7 @@ addEventListener('beforeprint',()=>{
   if(batch.length&&spare>0){
    const records=Array.from(table.tBodies[0].rows).slice(0,batch.length)
    const heights=records.map(height)
-   records.forEach((row,j)=>row.style.height=(heights[j]+Math.min(14,spare/batch.length))+'px')
+   records.forEach((row,j)=>row.style.height=(heights[j]+(last?Math.min(14,spare/batch.length):spare/batch.length))+'px')
   }
  })
 })
