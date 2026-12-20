@@ -77,16 +77,17 @@ function pinData_(a,rev){
  }
  db.address=get('shared/address');
  db.reports=get('bank/reports')||db.reports;
+ db.canDeleteDraftYear=true;
  if(!a)return db;
  if(db.rev!==rev)throw Error('ข้อมูลเปลี่ยนแล้ว ให้โหลดหน้าใหม่');
- if(!['new','dates','save','remove','member','annual','approve','pay','close','report','address'].includes(a.k)||!Number.isInteger(a.y))throw Error('คำสั่งไม่ถูกต้อง');
+ if(!['new','deleteYear','dates','save','remove','member','annual','approve','pay','close','report','address'].includes(a.k)||!Number.isInteger(a.y))throw Error('คำสั่งไม่ถูกต้อง');
 
  const requests=[],y=db.books[a.bank]?.[a.y],old=y.rows.find(r=>r.id===a.id),key=old?.key;
  function write(i,row,values){
  let sheetId=ids[i===7?tab:names_[i]],rows=[{values:values.map(v=>({userEnteredValue:{[typeof v==='number'?'numberValue':'stringValue']:v}}))}],fields='userEnteredValue';
  requests.push(row<0?{appendCells:{sheetId,rows,fields}}:{updateCells:{start:{sheetId,rowIndex:row+1,columnIndex:0},rows,fields}})
  }
- function remove(i,index){requests.push({deleteDimension:{range:{sheetId:ids[names_[i]],dimension:'ROWS',startIndex:index+1,endIndex:index+2}}})}
+ function remove(i,index){requests.push({deleteDimension:{range:{sheetId:ids[i===7?tab:names_[i]],dimension:'ROWS',startIndex:index+1,endIndex:index+2}}})}
  function loan(r,yr,index){
  r.key=r.key||'L'+yr+'-'+Utilities.getUuid().slice(0,10);
  write(2,index,[r.key,yr,r.id,r.n,r.v,(r.terms?.rate??9)/100,interest_(r),r.v+interest_(r),r.flag?'ตรวจยอด':r.terms?.approved?'อนุมัติแล้ว':'ร่าง',r.other||''])
@@ -116,6 +117,18 @@ function pinData_(a,rev){
  }
  if(a.k==='member'){let p=a.p;write(0,tables[0].findIndex(x=>x[0]===p[0]),[p[0],p[1],p[2],+p[4],p[5],p[6]])}
  if(a.bank==='baac'){
+ if(a.k==='deleteYear'){
+  const keys=new Set(y.rows.map(r=>r.key));
+  if(keys.size!==y.rows.length||tables[2].some(row=>keys.has(row[0])&&(Number(row[1])!==a.y||row[8]==='อนุมัติแล้ว'))||[4,6].some(i=>tables[i].some(row=>keys.has(row[0]))))throw Error('ตรวจสัญญาและการชำระก่อนลบปี');
+  const indexes=tables[1].map((row,i)=>+row[0]===a.y?i:-1).filter(i=>i>=0);
+  if(indexes.length!==1)throw Error('ตรวจปีในชีต');
+  for(let j=tables[7].length-1;j>=0;j--){
+   const k=String(tables[7][j][0]);
+   if(k.startsWith(a.y+'/')||(k.startsWith('l/')&&keys.has(k.slice(2))))remove(7,j)
+  }
+  for(const i of [3,2])for(let j=tables[i].length-1;j>=0;j--)if(keys.has(tables[i][j][0]))remove(i,j);
+  remove(1,indexes[0])
+ }
  if(a.k==='new'){write(1,-1,[a.y+1,1000000,.09,'','','ร่าง']);db.y[a.y+1].rows.forEach(r=>{loan(r,a.y+1,-1);if(r.terms)put('l/'+r.key,r.terms)})}
  if(['close','dates'].includes(a.k))write(1,tables[1].findIndex(x=>+x[0]===a.y),[a.y,1000000,.09,y.s,y.e,y.closed?'ปิดปี':'เปิดปี']);
  const r=y.rows.find(x=>x.id===a.id);
@@ -146,7 +159,7 @@ function principal_(r,type){
 function carry_(db,y,id){
  const old=db.y[y-1]?.rows.find(x=>x.id===id);
  if(!old?.pay||balance_(old)<=0)return null;
- return {original:baseLoan_(old),fixed:old.pay.interest,rate:old.terms?.rate??9,balance:balance_(old)}
+ return {original:baseLoan_(old),fixed:old.terms?.fixed??old.pay.interest,rate:old.terms?.rate??9,balance:balance_(old)}
 }
 function interest_(r){
  if(r.pay)return r.pay.interest;
@@ -262,6 +275,12 @@ function bankChange_(db,a){
   list.push({name:a.name.trim(),mode:a.mode,cols:a.cols});return
  }
  const book=db.books[a.bank];
+ if(a.k==='deleteYear'){
+  const yr=book[a.y];
+  if(a.confirmYear!==String(a.y)||a.y<=2568||!book[a.y-1]||a.y!==Math.max(...Object.keys(book).map(Number)))throw Error('ยืนยันปีล่าสุดให้ถูกต้อง');
+  if(yr.closed||yr.rows.some(r=>r.snap||r.pay||r.terms?.approved))throw Error('ลบได้เฉพาะปีร่างที่ยังไม่มีสัญญาหรือการรับชำระ');
+  delete book[a.y];return
+ }
  if(a.k==='member'&&db.m[a.p?.[0]]){
   for(const years of Object.values(db.books))for(const yr of Object.values(years)){
    const id=a.p[0];

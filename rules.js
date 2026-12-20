@@ -11,7 +11,7 @@ function principal_(r,type){
 function carry_(db,y,id){
  const old=db.y[y-1]?.rows.find(x=>x.id===id);
  if(!old?.pay||balance_(old)<=0)return null;
- return {original:baseLoan_(old),fixed:old.pay.interest,rate:old.terms?.rate??9,balance:balance_(old)}
+ return {original:baseLoan_(old),fixed:old.terms?.fixed??old.pay.interest,rate:old.terms?.rate??9,balance:balance_(old)}
 }
 function interest_(r){
  if(r.pay)return r.pay.interest;
@@ -127,6 +127,12 @@ function bankChange_(db,a){
   list.push({name:a.name.trim(),mode:a.mode,cols:a.cols});return
  }
  const book=db.books[a.bank];
+ if(a.k==='deleteYear'){
+  const yr=book[a.y];
+  if(a.confirmYear!==String(a.y)||a.y<=2568||!book[a.y-1]||a.y!==Math.max(...Object.keys(book).map(Number)))throw Error('ยืนยันปีล่าสุดให้ถูกต้อง');
+  if(yr.closed||yr.rows.some(r=>r.snap||r.pay||r.terms?.approved))throw Error('ลบได้เฉพาะปีร่างที่ยังไม่มีสัญญาหรือการรับชำระ');
+  delete book[a.y];return
+ }
  if(a.k==='member'&&db.m[a.p?.[0]]){
   for(const years of Object.values(db.books))for(const yr of Object.values(years)){
    const id=a.p[0];

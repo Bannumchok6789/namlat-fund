@@ -235,7 +235,7 @@ main[data-bank=gsb] .go{background:var(--accent)}
 .reportTile{padding:16px}
 #title{font-size:clamp(24px,2.2vw,42px)}
 }
-</style><main><header><button id="expandReport" hidden onclick="toggleReports()">ขยายจอ</button><button id="exit">ล็อก</button><div><small id=demo>กองทุนหมู่บ้านน้ำลัด</small><h1 id=title>กำลังโหลดข้อมูล…</h1></div><select id=year aria-label="ปีเงินกู้" onchange="Y=+this.value;goto(T)"></select><button class=go onclick="openYear()">＋ เปิดปีใหม่</button></header><div id="compat" hidden style="padding:14px;margin:0 0 15px;background:#fff2d8;color:#643f12;border-radius:12px">ดูข้อมูลเดิมได้อย่างเดียวจนกว่าจะอัปเดต Pin.gs • <a href="./previous.html">เปิดระบบเดิม</a></div><div id=hero></div><div class=panel><div class=row><h2 id=sub></h2><input type=search id=search oninput="table()" placeholder="ค้นหาชื่อหรือรหัส"><select id=filter onchange="table()"><option value="">ทุกสถานะ</option><option value="todo">รอตรวจสอบ</option><option value="due">รอรับชำระ</option><option value="wait">ยังไม่บันทึก</option><option value="paid">รับชำระแล้ว</option></select><span id=actions></span></div><small id=msg></small><div class=wrap id=bodyRows></div></div></main></div>
+</style><main><header><button id="expandReport" hidden onclick="toggleReports()">ขยายจอ</button><button id="exit">ล็อก</button><div><small id=demo>กองทุนหมู่บ้านน้ำลัด</small><h1 id=title>กำลังโหลดข้อมูล…</h1></div><select id=year aria-label="ปีเงินกู้" onchange="Y=+this.value;goto(T)"></select><button class=go onclick="openYear()">＋ เปิดปีใหม่</button><button id="delYear" hidden style="color:#a33131" onclick="deleteDraftYear()">ลบปีร่าง</button></header><div id="compat" hidden style="padding:14px;margin:0 0 15px;background:#fff2d8;color:#643f12;border-radius:12px">ดูข้อมูลเดิมได้อย่างเดียวจนกว่าจะอัปเดต Pin.gs • <a href="./previous.html">เปิดระบบเดิม</a></div><div id=hero></div><div class=panel><div class=row><h2 id=sub></h2><input type=search id=search oninput="table()" placeholder="ค้นหาชื่อหรือรหัส"><select id=filter onchange="table()"><option value="">ทุกสถานะ</option><option value="todo">รอตรวจสอบ</option><option value="due">รอรับชำระ</option><option value="wait">ยังไม่บันทึก</option><option value="paid">รับชำระแล้ว</option></select><span id=actions></span></div><small id=msg></small><div class=wrap id=bodyRows></div></div></main></div>
 <dialog id=box><form id=form></form></dialog>
 <script>
 const $=id=>document.getElementById(id),esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),money=n=>Number(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}),dt=x=>new Date(x+'T12:00').toLocaleDateString('th-TH',{dateStyle:'medium'});
@@ -265,6 +265,8 @@ function bankBar(){
  (open?'<div class="children '+k+'">'+[0,2,6,3,4].map(item).join('')+'</div>':'')
  }).join('')+item(5);
  document.querySelector('button[onclick="openYear()"]').hidden=shared
+ $('delYear').hidden=shared||Y<=2568||Y!==Math.max(...Object.keys(db.y).map(Number))||year().closed||rows().some(r=>r.snap||r.pay||r.terms?.approved)
+ $('delYear').textContent='ลบปีร่าง '+Y
 }
 function addReport(){
  modal('เพิ่มรายงาน • '+bankName(),field('ชื่อรายงาน','name')+'<label>ข้อมูล<select name=mode><option value=2>รับชำระจริง</option><option value=1>ประมาณการ</option></select></label><small>เลือกคอลัมน์เพิ่มเติมจากเลขสัญญา ชื่อผู้กู้ และช่องลงชื่อ</small>'+['วันที่','เงินต้นแรกกู้','เงินต้นก่อนชำระ','เงินต้นที่ชำระ','ดอกเบี้ย','ยอดรวม','ต้นคงเหลือ'].map((x,i)=>'<label><input type=checkbox checked name=c'+(i+2)+'> '+x+'</label>').join(''),f=>send({k:'report',name:f.name,mode:+f.mode,cols:[2,3,4,5,6,7,8].filter(i=>f['c'+i])}))
@@ -272,7 +274,7 @@ function addReport(){
 function reportButtons(){
  return ['ภาพรวม',bank==='baac'?'ประมาณการ 10%':'ประมาณการปิดหนี้',bank==='baac'?'รับจริง 10%':'รับชำระเต็มจำนวน',...db.reports[bank].map(x=>esc(x.name))].map((l,i)=>btn(l,'reportMode='+i+';draw()',reportMode===i?'go':'')).join('')+btn('+ เพิ่มรายงาน','addReport()')+btn('พิมพ์รายงาน','window.print()')
 }
-function done(d){setupBooks_(d);d.y=d.books[bank];if(!db)Y=Math.max(...Object.keys(d.y).map(Number));if(db&&!db.y[Y+1]&&d.y[Y+1])Y++;pending=false;document.body.className='';db=d;$('box').close();draw()}
+function done(d){setupBooks_(d);d.y=d.books[bank];if(!db||!d.y[Y])Y=Math.max(...Object.keys(d.y).map(Number));if(db&&!db.y[Y+1]&&d.y[Y+1])Y++;pending=false;document.body.className='';db=d;$('box').close();draw()}
 function error(e){pending=false;document.body.className='';alert(e.message);if(!db)$('title').textContent='โหลดไม่ได้ โปรดตรวจสิทธิ์และรหัสชีต'}
 function send(a){if(db.readOnly)return alert('ยังบันทึกไม่ได้ กรุณาอัปเดต Pin.gs ก่อน');if(pending)return;pending=true;document.body.className='busy';a.y=Y;a.bank=bank;
 try{bankChange_(structuredClone(db),structuredClone(a))}catch(e){pending=false;document.body.className='';alert(e.message);return}
@@ -435,9 +437,16 @@ $('bodyRows').innerHTML='<table><thead><tr><th>'+h.split('|').join('</th><th>')+
 function modal(t,html,fn){$('form').innerHTML='<h2>'+(T===1||t==='ที่อยู่กลาง'?'':bankName()+' • ')+t+'</h2>'+html+'<br><button class=go>ยืนยันบันทึก</button> <button type=button onclick="$(\'box\').close()">ยกเลิก</button>';$('form').onsubmit=e=>{e.preventDefault();fn(Object.fromEntries(new FormData(e.target)))};$('box').showModal()}
 const field=(t,n,v='',type='text')=>'<label>'+t+'<input required name="'+n+'" type="'+type+'" value="'+esc(v)+'"></label>';
 function removeDraft(i){if(confirm('ลบร่างปีนี้?'))send({k:'remove',id:rows()[i].id})}
+function deleteDraftYear(){
+ if(!offline&&!db.canDeleteDraftYear)return alert('กรุณาอัปเดต Pin.gs และเผยแพร่เวอร์ชันใหม่ก่อนลบปีร่าง')
+ modal('ลบปีร่าง '+Y,'<p>ลบข้อมูลเฉพาะ '+bankName()+' ปี '+Y+' รวมร่างเงินกู้ '+rows().length+' ราย และข้อมูลสมาชิกเฉพาะปีนี้ การลบย้อนกลับไม่ได้</p><p>ทะเบียนกลาง ปีอื่น และอีกธนาคารจะยังอยู่ครบ</p><label>พิมพ์ '+Y+' เพื่อยืนยัน<input required name="confirmYear" inputmode="numeric" pattern="'+Y+'" autocomplete="off"></label>',f=>send({k:'deleteYear',confirmYear:f.confirmYear}))
+ $('form').querySelector('.go').textContent='ยืนยันลบปี '+Y
+}
 function openYear(){
  if(Y!==Math.max(...Object.keys(db.y).map(Number)))return alert('กรุณาเลือกปีล่าสุดก่อนเปิดปีใหม่');
- modal('เปิดปี '+(Y+1),'<label>รายชื่อผู้กู้<select name=source><option value=copy>ยกยอดคงเหลือและร่างที่ยังไม่อนุมัติจากปี '+Y+' เป็นร่าง</option><option value=empty>เริ่มว่าง เลือกผู้กู้จากทะเบียนกลางภายหลัง</option></select></label><p>ข้ามผู้ที่ปิดหนี้แล้วเมื่อยกยอด ใช้ทะเบียนกลางร่วมกันทุกปี เลขสัญญาเริ่มที่ 1 เลือกผู้ค้ำ 2 คนใหม่ และเริ่มบันทึกการชำระใหม่</p><small>ข้อมูลส่วนบุคคลปีใหม่เริ่มจากทะเบียนกลาง</small>',f=>send({k:'new',empty:f.source==='empty'}))
+ const carry=rows().filter(r=>r.pay&&balance_(r)>0)
+ const summary='<p>ยอดยกมาจากรายการที่รับชำระแล้ว '+carry.length+' ราย<br>เงินต้นคงเหลือ <b>'+money(add(carry,balance_))+'</b> บาท<br>ดอกเบี้ยเท่าปีแรก <b>'+money(add(carry,r=>carry_(db,Y+1,r.id).fixed))+'</b> บาท</p>'
+ modal('เปิดปี '+(Y+1),summary+'<label>รายชื่อผู้กู้<select name=source><option value=copy>ยกยอดคงเหลือและร่างที่ยังไม่อนุมัติจากปี '+Y+' เป็นร่าง</option><option value=empty>เริ่มว่าง เลือกผู้กู้จากทะเบียนกลางภายหลัง</option></select></label><p>ข้ามผู้ที่ปิดหนี้แล้วเมื่อยกยอด ใช้ทะเบียนกลางร่วมกันทุกปี เลขสัญญาเริ่มที่ 1 เลือกผู้ค้ำ 2 คนใหม่ และเริ่มบันทึกการชำระใหม่</p><small>ข้อมูลส่วนบุคคลปีใหม่เริ่มจากทะเบียนกลาง</small>',f=>send({k:'new',empty:f.source==='empty'}))
 }
 function dates(){modal('วันที่เริ่มต้นสำหรับร่างใหม่',field('วันทำสัญญา / เริ่มชำระ','s',year().s,'date')+field('ครบกำหนด','e',year().e,'date'),f=>send({k:'dates',...f}))}
 function pay(i){
