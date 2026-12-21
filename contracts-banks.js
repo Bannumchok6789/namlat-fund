@@ -10,7 +10,7 @@ function info(idx){
  const p=group[idx]||[],vals=[p[7],p[8]||p[1],p[9],age_(p[10],data.start)??'',p[10]?data.date(p[10]):'',p[5],p[11],p[12],p[13],p[14],p[15],p[2],p[16]];
  const labels=['','','','อายุ ','เกิดวันที่ ','บ้านเลขที่ ','หมู่ที่ ','ตำบล','อำเภอ','จังหวัด','รหัสไปรษณีย์ ','เลขบัตรประชาชน ','โทร. '];
  const name=[0,1,2].filter(k=>selected.includes(k)).map(k=>vals[k]).filter(Boolean).join(' ')
- const items=keys=>keys.filter(k=>selected.includes(k)).map(k=>'<span>'+labels[k]+'<b>'+safe(vals[k]||'…')+'</b>'+(k===3?' ปี':'')+'</span>').join('')
+ const items=keys=>keys.filter(k=>selected.includes(k)&&(k!==12||vals[k])).map(k=>'<span>'+labels[k]+'<b>'+safe(vals[k]||'…')+'</b>'+(k===3?' ปี':'')+'</span>').join('')
  const second=items([9,10,4,11,12])
  return '<div class=profile><div class=identity><span class=who>ข้าพเจ้า '+(name?'<b>'+safe(name)+'</b>':'')+'</span>'+items([3,5,6,7,8])+'</div>'+(second?'<div class=identity>'+second+'</div>':'')+'</div>'
 }
@@ -21,7 +21,7 @@ if(i){
  out='<article class=guarantee><h2>'+b[0]+'</h2><div class=place>เขียนที่　กองทุนหมู่บ้านน้ำลัด</div><div class=day>วันที่ '+spaced('signed')+'</div>'+
  [1,2].map(who=>{
  const person=group[who]||[],bold=x=>'<b>'+safe(x??'…')+'</b>';
- const item=(k,l,v,z='')=>selected.includes(k)?'<span>'+l+' '+bold(v)+' '+z+'</span>':'';
+ const item=(k,l,v,z='')=>selected.includes(k)&&(k!==12||v)?'<span>'+l+' '+bold(v)+' '+z+'</span>':'';
  const name=[person[7],person[8]||person[1],person[9]].map((x,k)=>selected.includes(k)?x:'').filter(Boolean).join(' ');
  return  '<div class=surety><div class=identity><span>ผู้ค้ำประกันคนที่ '+who+'</span><span class=who>ข้าพเจ้า '+bold(name)+'</span>'+item(3,'อายุ',age_(person[10],data.start),'ปี')+item(5,'บ้านเลขที่',person[5])+item(6,'หมู่',person[11])+item(7,'ต.',person[12])+item(8,'อ.',person[13])+'</div>'+
  '<div class=identity>'+item(9,'จังหวัด',person[14])+item(10,'รหัสไปรษณีย์',person[15])+item(4,'เกิดวันที่',person[10]?data.date(person[10]):'…')+item(11,'เลขบัตรประชาชน',person[2])+item(12,'โทร.',person[16])+'</div></div>'}).join('')+
@@ -87,7 +87,7 @@ function contracts(){
  const pick=$('borrow'),frame=$('paper'),print=$('paperPrint'),fields=$('fields');
  pick.innerHTML=a.map((r,i)=>'<option value="'+i+'">'+esc(r.n)+' · '+nameOf(r.id)+'</option>').join('');
  if(!a.length){$('check').textContent='ยังไม่มีรายการเงินกู้ในปีนี้';frame.hidden=true;return}
- const labels=['คำนำหน้า','ชื่อ','นามสกุล','อายุวันกู้','วันเกิด','บ้านเลขที่','หมู่','ตำบล','อำเภอ','จังหวัด','รหัสไปรษณีย์','เลขประชาชน','โทรศัพท์','สรุปอัตรา','ดอกเบี้ยเป็นบาท','ยอดรวม'];
+ const labels=['คำนำหน้า','ชื่อ','นามสกุล','อายุวันกู้','วันเกิด','บ้านเลขที่','หมู่','ตำบล','อำเภอ','จังหวัด','รหัสไปรษณีย์','เลขประชาชน','โทรศัพท์ (ถ้ามี)','สรุปอัตรา','ดอกเบี้ยเป็นบาท','ยอดรวม'];
  $('choose').innerHTML=['ข้อมูลผู้กู้ในสัญญากู้','ข้อมูลผู้ค้ำในสัญญาค้ำ'].map((title,j)=>'<details><summary style="cursor:pointer">'+title+'</summary><div class=row>'+labels.map((l,k)=>'<label><input type=checkbox value="'+k+'" '+((j?[4,13,14,15]:[4,12,13,14,15]).includes(k)?'':'checked')+'>'+l+'</label>').join('')+'</div></details>').join('');
  $('choose').onchange=preview;
  thaiDates($('paperDates'));
@@ -120,7 +120,7 @@ $('paperDates').oninput=ev=>{
    if((n&&$('part').value==='1')||(!n&&$('part').value==='2'))return;
    const fields=['อายุ','วันเกิด','บ้านเลขที่','หมู่ที่','ตำบล','อำเภอ','จังหวัด','รหัสไปรษณีย์','เลขบัตรประชาชน','โทรศัพท์'];
    const values=[age_(p[10],s),p[10],p[5],p[11],p[12],p[13],p[14],p[15],p[2],p[16]];
-   const missing=fields.filter((_,j)=>choices[n?1:0].includes(j+3)&&!values[j]);
+   const missing=fields.filter((_,j)=>j+3!==12&&choices[n?1:0].includes(j+3)&&!values[j]);
    if(missing.length)issues.push((n?'ผู้ค้ำคนที่ '+n:'ผู้กู้')+' ขาด '+missing.join(', '));
   });
   if(t.fixed!=null){
