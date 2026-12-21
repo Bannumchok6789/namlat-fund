@@ -424,8 +424,13 @@ if(T===4){
 $('hero').innerHTML=T===0?dashboard(a,v,p,i):T===4?'<div class=grid>'+[['เงินต้นรวม',v,'วงเงิน 1,000,000 บาท'],['วงเงินคงเหลือ',1e6-v,a.length+' ราย รวมรายการร่าง'],['ดอกเบี้ยตามสัญญา',add(a,interest_),'ตามอัตราแต่ละสัญญา'],['ยอดรับชำระ',p+i,'เงินต้นและดอกเบี้ย']].map(x=>'<article><small>'+x[0]+' (บาท)</small><strong>'+money(x[1])+'</strong><small>'+x[2]+'</small></article>').join('')+'</div><div class=pair><article><h2>การบันทึกรับชำระ</h2><div class=row style="margin-top:16px;gap:24px"><div class=ring style="background:conic-gradient(#099780 '+pc+'%,#e9eff3 0)"><b>'+pc+'%</b></div><div>รับชำระแล้ว　<b>'+paid.length+' ราย</b><br>ยังไม่บันทึก　<b>'+(a.length-paid.length)+' ราย</b><small>เฉพาะดอกเบี้ย '+paid.filter(r=>!r.pay.principal).length+' ราย</small></div></div></article><article><h2>การจัดสรรวงเงิน</h2><div class=bar><div style="width:'+v/10000+'%"></div></div><small>จัดสรรแล้ว '+(v/10000).toFixed(1)+'%　•　สมาชิก '+Object.keys(db.m).length+' คน</small><p>รับเงินต้น '+money(p)+'　 /　ดอกเบี้ย '+money(i)+'</p>'+btn('ตรวจรายการที่ยังไม่พร้อม ('+a.filter(todo).length+')','review()')+'</article></div>':'';
 $('sub').textContent=['รายการเงินกู้','ทะเบียนกลาง • แสดงข้อมูลปี '+Y,'จัดสรรเงินกู้','รับเงินปีละครั้ง','เงินต้นและดอกเบี้ย','ล่าสุด 30 รายการ'][T];
 $('filter').hidden=T===1||T===5;$('search').hidden=T===5;
-$('actions').innerHTML=[btn('จัดการเงินกู้ →','goto(2)'),btn('ตั้งค่าที่อยู่กลาง','sharedAddress()')+btn('+ เพิ่มสมาชิกกลาง','editMember(-1)','go'),closed?'':btn('+ เลือกผู้กู้จากทะเบียน','edit(-1)','go')+' '+btn('วันที่เริ่มต้นสำหรับร่าง','dates()'),closed?'':btn('ปิดปี','closeYear()'),reportButtons(),''][T];
-$('msg').textContent=T===5?'เวลาในประเทศไทย':T===1?'เพิ่มครั้งเดียว • เลือกแก้ทะเบียนกลางหรือแก้เฉพาะปี':(year().s?dt(year().s)+' ถึง '+dt(year().e):'ยังไม่ตั้งวันทำสัญญา')+' • ยอดต่างปีใช้เปรียบเทียบ ไม่มีการหักกลบหนี้อัตโนมัติ';table()
+$('actions').innerHTML=[btn('จัดการเงินกู้ →','goto(2)'),btn('ตั้งค่าที่อยู่กลาง','sharedAddress()')+btn('+ เพิ่มสมาชิกกลาง','editMember(-1)','go'),closed?'':btn('+ เลือกผู้กู้จากทะเบียน','edit(-1)','go'),closed?'':btn('ปิดปี','closeYear()'),reportButtons(),''][T];
+if(T===2)$('hero').innerHTML=`<article class="row" style="gap:16px;flex-wrap:wrap;background:#f2faf7;border:1px solid #cce6df">
+ <div style="margin-right:auto"><b>วันที่สัญญากลาง · ${bankName()} ปี ${Y}</b><small>ใช้เมื่อไม่ได้ระบุวันที่ในสัญญารายบุคคล</small></div>
+ <div><small>วันทำสัญญา</small><b>${year().s?dt(year().s):'ยังไม่ตั้ง'}</b></div>
+ <div><small>วันสิ้นสุดสัญญา</small><b>${year().e?dt(year().e):'ยังไม่ตั้ง'}</b></div>
+ ${closed?'ปิดปีแล้ว':btn('ตั้งวันที่สัญญากลาง','dates()','go')}</article>`;
+$('msg').textContent=T===2?'ยอดต่างปีใช้เปรียบเทียบ ไม่มีการหักกลบหนี้อัตโนมัติ':T===5?'เวลาในประเทศไทย':T===1?'เพิ่มครั้งเดียว • เลือกแก้ทะเบียนกลางหรือแก้เฉพาะปี':(year().s?dt(year().s)+' ถึง '+dt(year().e):'ยังไม่ตั้งวันทำสัญญา')+' • ยอดต่างปีใช้เปรียบเทียบ ไม่มีการหักกลบหนี้อัตโนมัติ';table()
 }
 function review(){goto(2);$('filter').value='todo';table()}
 function dueHeading(title){
@@ -465,7 +470,7 @@ function tenReport(){
 function table(){
 if(T===4&&reportMode)return reportMode < -1&&reportMode!==-5?otherReport():tenReport();
 let q=$('search').value.toLowerCase().replace(/\s/g,''),f=$('filter').value,lines=[],h=['ลำดับ|ผู้กู้|เงินต้น|ดอกเบี้ย|สถานะ|จัดการ','รหัส|ชื่อสมาชิก|บ้านเลขที่|อายุ|โทรศัพท์|กู้ปีนี้ ('+bankName()+')|ค้ำปีนี้ ('+bankName()+')|จัดการ','ลำดับ|ผู้กู้|เงินต้น|ต่างจากปีก่อน|ผู้ค้ำ 2 คน|สถานะ|จัดการ','ลำดับ|ผู้กู้|ดอกเบี้ย|รับเงินต้น|ต้นคงเหลือ|วันที่รับ|สถานะ','ลำดับ|ผู้กู้|เงินต้น|ดอกเบี้ย|ยอดรวม|รับแล้ว|เงินต้นคงเหลือ','วันที่และเวลา|กิจกรรม|อ้างอิง|รายละเอียด'][T];
-if(T===5)lines=db.logs.map(x=>x.map((v,j)=>esc(j===0?String(v).replace(/^([12]\d{3}-\d\d-\d\d)/,x=>iso_(x)?dt(x):x):j===1?({address:'ที่อยู่กลาง',report:'เพิ่มรายงาน',new:'เปิดปี',approve:'อนุมัติเงินกู้',annual:'แก้สมาชิกเฉพาะปี',member:'ข้อมูลสมาชิก',pay:'รับชำระ',save:'บันทึกเงินกู้',dates:'วันที่เริ่มต้นสำหรับร่าง',remove:'ลบร่าง',close:'ปิดปี'}[v]||v):v)));
+if(T===5)lines=db.logs.map(x=>x.map((v,j)=>esc(j===0?String(v).replace(/^([12]\d{3}-\d\d-\d\d)/,x=>iso_(x)?dt(x):x):j===1?({address:'ที่อยู่กลาง',report:'เพิ่มรายงาน',new:'เปิดปี',approve:'อนุมัติเงินกู้',annual:'แก้สมาชิกเฉพาะปี',member:'ข้อมูลสมาชิก',pay:'รับชำระ',save:'บันทึกเงินกู้',dates:'ตั้งวันที่สัญญากลาง',remove:'ลบร่าง',close:'ปิดปี'}[v]||v):v)));
 else (T===1?Object.keys(db.m):rows().map(r=>r.id)).forEach((id,j)=>{
 let r=rows().find(x=>x.id===id),p=member(id);
 if(!(id+db.m[id][1]+p[1]+(db.m[id][16]||'')+(r?.g||[]).map(x=>member(x)[1]).join('')).toLowerCase().replace(/\s/g,'').includes(q))return;
@@ -572,7 +577,7 @@ function openYear(){
  const summary='<p>ยกยอด '+carry.length+' ราย • เงินต้น <b>'+money(add(carry,c=>c.balance))+'</b> บาท<br>ดอกเบี้ยปีแรก <b>'+money(add(carry,c=>c.fixed))+'</b> บาท</p>'+(bank==='baac'?'<small>ลดต้นปีละ 10% ของยอดแรกกู้ • '+carry.filter(c=>c.projected).length+' รายเป็นยอดตามแผน ยังไม่ถือว่ารับชำระ</small>':'')
  modal('เปิดปี '+(Y+1),summary+'<label>รายชื่อผู้กู้<select name=source><option value=copy>ยกยอดคงเหลือและร่างที่ยังไม่อนุมัติจากปี '+Y+' เป็นร่าง</option><option value=empty>เริ่มว่าง เลือกผู้กู้จากทะเบียนกลางภายหลัง</option></select></label><p>ข้ามผู้ที่ปิดหนี้แล้วเมื่อยกยอด ใช้ทะเบียนกลางร่วมกันทุกปี เลขสัญญาเริ่มที่ 1 เลือกผู้ค้ำ 2 คนใหม่ และเริ่มบันทึกการชำระใหม่</p><small>ข้อมูลส่วนบุคคลปีใหม่เริ่มจากทะเบียนกลาง</small>',f=>send({k:'new',empty:f.source==='empty'}))
 }
-function dates(){modal('วันที่เริ่มต้นสำหรับร่างใหม่',field('วันทำสัญญา / เริ่มชำระ','s',year().s,'date')+field('ครบกำหนด','e',year().e,'date'),f=>send({k:'dates',...f}))}
+function dates(){modal('ตั้งวันที่สัญญากลาง ปี '+Y,'<p>ใช้เฉพาะธนาคารและปีที่เลือก โดยคงวันที่ที่ระบุไว้ในแต่ละสัญญา</p>'+field('วันทำสัญญา / เริ่มชำระ','s',year().s,'date')+field('วันสิ้นสุดสัญญา / ครบกำหนดชำระ','e',year().e,'date'),f=>send({k:'dates',...f}))}
 function pay(i){
  const r=rows()[i],interest=interest_(r);
  if(bank==='baac'){
