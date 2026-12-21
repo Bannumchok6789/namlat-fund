@@ -258,6 +258,9 @@ main[data-bank=gsb] .go{background:var(--accent)}
 #tenPrint .personCell span{display:inline-block}
 #tenPrint .payer:after,#tenPrint .reportSign i{border-color:#000}
 @media(min-width:1200px){.annualInk .deck:has(>button:nth-child(4):last-child){grid-template-columns:repeat(4,minmax(0,1fr))}}
+.dueEdit{display:block;margin-top:4px;background:#e4f2ed;border:1px solid #7bac99;padding:4px 8px;font-size:14px}
+.dueEdit:after{content:"ตั้งวันที่"}
+@media print{.dueEdit{display:none!important}}
 </style><main><header><button id="expandReport" hidden onclick="toggleReports()">ขยายจอ</button><button id="exit">ล็อก</button><div><small id=demo>กองทุนหมู่บ้านน้ำลัด</small><h1 id=title>กำลังโหลดข้อมูล…</h1></div><select id=year aria-label="ปีเงินกู้" onchange="Y=+this.value;goto(T)"></select><button class=go onclick="openYear()">＋ เปิดปีใหม่</button><button id="delYear" hidden style="color:#a33131" onclick="deleteDraftYear()">ลบปีร่าง</button></header><div id="compat" hidden style="padding:14px;margin:0 0 15px;background:#fff2d8;color:#643f12;border-radius:12px">ดูข้อมูลเดิมได้อย่างเดียวจนกว่าจะอัปเดต Pin.gs • <a href="./previous.html">เปิดระบบเดิม</a></div><div id=hero></div><div class=panel><div class=row><h2 id=sub></h2><input type=search id=search oninput="table()" placeholder="ค้นหาชื่อหรือรหัส"><select id=filter onchange="table()"><option value="">ทุกสถานะ</option><option value="todo">รอตรวจสอบ</option><option value="due">รอรับชำระ</option><option value="wait">ยังไม่บันทึก</option><option value="paid">รับชำระแล้ว</option></select><span id=actions></span></div><small id=msg></small><div class=wrap id=bodyRows></div></div></main></div>
 <dialog id=box><form id=form></form></dialog>
 <script>
@@ -377,12 +380,12 @@ function otherReport(){
  const mode=reportMode,annual=mode===-4,guards=mode===-3
  const q=$('search').value.trim().toLowerCase()
  const data=rows().filter(r=>(!annual||r.pay||issued(r)||r.snap)&&[r.id,member(r.id)[1],...r.g.map(id=>member(id)?.[1])].join(' ').toLowerCase().includes(q))
- const head=['เลขที่','ผู้กู้',...(annual?['เงินต้น','รับเงินต้น','รับดอกเบี้ย','รวมรับ','ต้นคงเหลือ']:guards?['ผู้ค้ำคนที่ 1','ผู้ค้ำคนที่ 2','สถานะ']:['วันที่กู้','ครบกำหนด','เงินต้น','อัตราต่อปี','สถานะ'])]
+ const head=['เลขที่','ผู้กู้',...(annual?['เงินต้น','รับเงินต้น','รับดอกเบี้ย','รวมรับ','ต้นคงเหลือ']:guards?['ผู้ค้ำคนที่ 1','ผู้ค้ำคนที่ 2','สถานะ']:['วันที่กู้',dueHeading('ครบกำหนด'),'เงินต้น','อัตราต่อปี','สถานะ'])]
  const f=(r,i)=>esc(r.terms?.profiles?.[i]?.[1]||member(i?r.g[i-1]:r.id)?.[1]||'—')
  const sums=[0,0,0,0,0]
  const body=data.map(r=>{
  const t=r.terms||{},p=r.pay?.principal||0,i=r.pay?.interest||0,status=r.pay?'รับชำระแล้ว':legacy(r)?'กู้แล้ว':t.approved?'อนุมัติแล้ว':r.snap?'ออกสัญญาแล้ว':'ร่าง'
- const fields=annual?[r.v,p,i,p+i,balance_(r)].map((v,j)=>{sums[j]+=v;return money(v)}):guards?[f(r,1),f(r,2),status]:[t.start?dt(t.start):'—',t.end?dt(t.end):'—',money(r.v),(t.rate??9)+'%',status]
+ const fields=annual?[r.v,p,i,p+i,balance_(r)].map((v,j)=>{sums[j]+=v;return money(v)}):guards?[f(r,1),f(r,2),status]:[(t.start||year().s)?dt(t.start||year().s):'—',(t.end||year().e)?dt(t.end||year().e):'—',money(r.v),(t.rate??9)+'%',status]
  return '<tr><td>'+[r.n,f(r,0),...fields].join('</td><td>')+'</td></tr>'
  })
  $('sub').textContent=reportNames[mode];$('sub').dataset.period=bankName()+' • ปีสัญญา พ.ศ. '+Y
@@ -424,6 +427,15 @@ $('actions').innerHTML=[btn('จัดการเงินกู้ →','goto(
 $('msg').textContent=T===5?'เวลาในประเทศไทย':T===1?'เพิ่มครั้งเดียว • เลือกแก้ทะเบียนกลางหรือแก้เฉพาะปี':(year().s?dt(year().s)+' ถึง '+dt(year().e):'ยังไม่ตั้งวันทำสัญญา')+' • ยอดต่างปีใช้เปรียบเทียบ ไม่มีการหักกลบหนี้อัตโนมัติ';table()
 }
 function review(){goto(2);$('filter').value='todo';table()}
+function dueHeading(title){
+ return title+(year().closed||year().e||!rows().some(r=>!r.terms?.end)?'':'<button type="button" class="dueEdit" aria-label="ตั้งวันครบกำหนด" onclick="setYearDates()"></button>')
+}
+function setYearDates(){
+ const yr=year()
+ if(yr.closed||yr.e)return
+ if(yr.rows.some(r=>r.snap))return alert('มีการออกเอกสารแล้ว ระบบล็อกวันที่ของปีนี้')
+ modal('ตั้งวันครบกำหนด • ปี '+Y,'<p>ใช้กับทุกแถวที่ยังไม่มีวันครบกำหนดในธนาคารและปีนี้ รวมแถวที่อยู่นอกผลค้นหา สัญญาที่ระบุวันที่ไว้แล้วใช้วันที่เดิม</p>'+(yr.s?'<p>วันที่กู้ '+dt(yr.s)+'</p>':field('วันที่กู้สำหรับรายการที่ยังไม่มีวันที่','s','','date'))+field('วันครบกำหนดชำระ','e','','date'),f=>send({k:'dates',s:yr.s||f.s,e:f.e}))
+}
 function tenReport(){
  const custom=db.reports[bank][reportMode-3],actual=(custom?.mode??reportMode)===2, q=$('search').value.toLowerCase().replace(/\s/g,'');
  const today=todayTH()
@@ -445,7 +457,7 @@ function tenReport(){
  if(reportMode===-1){$('sub').textContent='รายงานค้างชำระ';$('msg').textContent=(offline?'ข้อมูลสมมติ • ':'')+data.length+' ราย • เกินกำหนด ณ '+dt(todayTH())+' • ไม่รวมดอกเบี้ยผิดนัด'}
  if(actual)$('msg').textContent=(offline?'ข้อมูลสมมติ • ':'')+data.length+' จาก '+eligible.length+' ราย • ยอดตามที่รับจริง หน่วยบาท';
  $('hero').innerHTML='<div class=grid>'+[bank==='gsb'?'เงินต้นทั้งหมด':'เงินต้น 10%','ดอกเบี้ย',actual?'รวมรับจริง':'รวมประมาณการ',actual?'ต้นคงเหลือ':'ต้นหลังชำระตามแผน'].map((label,i)=>'<article><small>'+label+'</small><strong>'+fmt(totals[i+2])+'</strong>บาท</article>').join('')+'</div>';
- const headers=['เลขที่<br>สัญญา','ชื่อผู้กู้',actual?'วันที่รับชำระ':'วันครบกำหนด','เงินต้น<br>แรกกู้','เงินต้น<br>ก่อนชำระ',bank==='gsb'?'เงินต้น<br>ทั้งหมด':'เงินต้น<br>ร้อยละ 10','ดอกเบี้ย',actual?'รวมเงิน<br>ที่รับชำระ':'รวมยอด<br>ประมาณการ','เงินต้น<br>คงเหลือ'];
+ const headers=['เลขที่<br>สัญญา','ชื่อผู้กู้',actual?'วันที่รับชำระ':dueHeading('วันครบกำหนด'),'เงินต้น<br>แรกกู้','เงินต้น<br>ก่อนชำระ',bank==='gsb'?'เงินต้น<br>ทั้งหมด':'เงินต้น<br>ร้อยละ 10','ดอกเบี้ย',actual?'รวมเงิน<br>ที่รับชำระ':'รวมยอด<br>ประมาณการ','เงินต้น<br>คงเหลือ'];
  const cols=custom?[0,1,...custom.cols]:headers.map((_,i)=>i);
  $('bodyRows').innerHTML='<table class=ten><thead><tr><th>'+cols.map(i=>headers[i]).join('</th><th>')+'</th><th>ลงชื่อผู้ชำระเงิน</th></tr></thead><tbody>'+lines.map(row=>'<tr><td>'+cols.map(i=>row[i]).join('</td><td>')+'</td><td class=payer></td></tr>').join('')+(lines.length?'':'<tr><td colspan="'+(cols.length+1)+'">ไม่มีรายการ</td></tr>')+'<tr><td class=summary colspan=2>รวม '+data.length+' ราย</td><td>'+cols.slice(2).map(i=>i===2?'':fmt(totals[i-3])).join('</td><td>')+'</td><td></td></tr></tbody></table><section class="reportSign"><span>ลงชื่อ <i></i><br>( <i></i> )<br><strong>ผู้จัดทำรายงาน</strong><br>วันที่ ....... / ....... / ............</span><span>ลงชื่อ <i></i><br>( <i></i> )<br><strong>ผู้ตรวจสอบ</strong><br>วันที่ ....... / ....... / ............</span></section>'
 }
