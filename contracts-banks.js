@@ -90,16 +90,18 @@ function contracts(){
  const labels=['คำนำหน้า','ชื่อ','นามสกุล','อายุวันกู้','วันเกิด','บ้านเลขที่','หมู่','ตำบล','อำเภอ','จังหวัด','รหัสไปรษณีย์','เลขประชาชน','โทรศัพท์','สรุปอัตรา','ดอกเบี้ยเป็นบาท','ยอดรวม'];
  $('choose').innerHTML=['ข้อมูลผู้กู้ในสัญญากู้','ข้อมูลผู้ค้ำในสัญญาค้ำ'].map((title,j)=>'<details><summary style="cursor:pointer">'+title+'</summary><div class=row>'+labels.map((l,k)=>'<label><input type=checkbox value="'+k+'" '+((j?[4,13,14,15]:[4,12,13,14,15]).includes(k)?'':'checked')+'>'+l+'</label>').join('')+'</div></details>').join('');
  $('choose').onchange=preview;
+ thaiDates($('paperDates'));
  function select(){
  const t=a[pick.value].terms||{},start=t.start||yearData.s,end=t.end||yearData.e;
  $('loanOn').value=$('signedOn').value=iso_(start)?start:'';
  $('endOn').value=iso_(end)?end:'';
  $('loanOn').disabled=iso_(start);$('endOn').disabled=iso_(end);
+ for(const id of ['signedOn','loanOn','endOn'])$(id).syncThai();
  $('signedOn').dataset.follow='yes';preview()
 }
 $('paperDates').oninput=ev=>{
  if(ev.target.id==='signedOn')$('signedOn').dataset.follow='no';
- if(ev.target.id==='loanOn'&&$('signedOn').dataset.follow==='yes')$('signedOn').value=ev.target.value;
+ if(ev.target.id==='loanOn'&&$('signedOn').dataset.follow==='yes'){$('signedOn').value=ev.target.value;$('signedOn').syncThai()}
  preview()
 };
  let revision=0;
@@ -159,6 +161,7 @@ $('paperDates').oninput=ev=>{
  pick.onchange=select;fields.oninput=preview;$('part').onchange=preview;
  print.onclick=()=>{
   if(print.disabled||!frame.isConnected)return;
+  for(const el of $('paperDates').querySelectorAll('select'))if(el.offsetWidth&&!el.reportValidity())return;
   try{
    const w=frame.contentWindow;
    w.focus();w.print()
