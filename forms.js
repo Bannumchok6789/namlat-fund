@@ -3,12 +3,12 @@ function editMember(i,annual=false){
  const id=Object.keys(db.m)[i],p=annual?member(id):db.m[id]||['M'+String(Math.max(0,...Object.keys(db.m).map(x=>+x.slice(1)))+1).padStart(3,'0')];
  const defaultP=addressFor_(db,p);
  const old=String(p[1]||'').match(/^(นางสาว|นาง|นาย|น\.ส\.)\s*(\S+)\s+(.+)$/)||[],title=p[7]||(old[1]==='นางสาว'?'น.ส.':old[1]);
- const info=['','','เลขประชาชน 13 หลัก','','','บ้านเลขที่','','','ชื่อ','นามสกุล','วันเดือนปีเกิด','หมู่','ตำบล','อำเภอ','จังหวัด','รหัสไปรษณีย์','โทรศัพท์'];
+ const info=['','','เลขประชาชน 13 หลัก','','','บ้านเลขที่','','','ชื่อ','นามสกุล','วันเดือนปีเกิด','หมู่','ตำบล','อำเภอ','จังหวัด','รหัสไปรษณีย์','เบอร์โทรศัพท์ (ไม่บังคับ)'];
  const fields=[7,8,9,10,4,2,16,5,11,12,13,14,15].map(j=>{
  if(j===7)return '<label>คำนำหน้า<select name="7" required><option value="">เลือก</option>'+['นาย','นาง','น.ส.'].map(t=>'<option '+(t===title?'selected':'')+'>'+t+'</option>').join('')+'</select></label>';
  if(j===4)return '<label>อายุวันนี้<input id=ageToday readonly></label>';
  const section=j===5?'<div class="row" style="grid-column:1/-1;padding:10px;background:#edf7f4;border-radius:10px"><b>ที่อยู่สมาชิก</b><button type="button" id="useCentral">ใช้ที่อยู่กลาง</button><small id="addressNote" role="status">เติมเฉพาะช่องว่าง ยกเว้นบ้านเลขที่</small></div>':'';
- return section+field(info[j],j,defaultP[j]||(j===8?old[2]:j===9?old[3]:''),j===10?'date':'text').replace(' required ',j===2&&id?' readonly ':' required ')
+ return section+field(info[j],j,defaultP[j]||(j===8?old[2]:j===9?old[3]:''),j===10?'date':'text').replace(' required ',j===16?' inputmode="tel" ':j===2&&id?' readonly ':' required ')
  }).join('');
  modal((annual?'แก้เฉพาะปี '+Y:id?'ทะเบียนกลาง':'เพิ่มสมาชิกกลาง')+' • '+esc(p[0]),'<small>'+(annual?'ใช้กับปีที่เลือกเท่านั้น':'แก้ครั้งเดียวใช้ทุกปีและทั้งสองธนาคาร สัญญาที่บันทึกข้อมูลไว้แล้วคงเดิม')+'</small><div class=details>'+fields+'</div>'+Object.entries(db.y).filter(([y,o])=>id&&o.rows.some(x=>x.id===id||x.g.includes(id))).map(([y,o])=>'<small>'+y+' • กู้ '+money(o.rows.find(x=>x.id===id)?.v||0)+' • ค้ำ '+o.rows.filter(x=>x.g.includes(id)).map(x=>esc(db.m[x.id][1])).join(', ')+'</small>').join(''),f=>{
  const v=Array.from({length:17},(_,j)=>(f[j]||'').trim());v[0]=p[0];v[16]=v[16].replace(/[- ]/g,'');send({k:annual?'annual':'member',p:v})
