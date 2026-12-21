@@ -9,7 +9,10 @@ const selected=data.choices[i],group=data.group;
 function info(idx){
  const p=group[idx]||[],vals=[p[7],p[8]||p[1],p[9],age_(p[10],data.start)??'',p[10]?data.date(p[10]):'',p[5],p[11],p[12],p[13],p[14],p[15],p[2],p[16]];
  const labels=['','','','อายุ ','เกิดวันที่ ','บ้านเลขที่ ','หมู่ที่ ','ตำบล','อำเภอ','จังหวัด','รหัสไปรษณีย์ ','เลขบัตรประชาชน ','โทร. '];
- return '<div class=profile>ข้าพเจ้า '+labels.map((l,k)=>selected.includes(k)&&!(k===0&&!p[7]||k===2&&!p[9])?l+'<b>'+safe(vals[k]||'…')+'</b>'+(k===3?' ปี':''):'').filter(Boolean).join('  ')+'</div>'
+ const name=[0,1,2].filter(k=>selected.includes(k)).map(k=>vals[k]).filter(Boolean).join(' ')
+ const items=keys=>keys.filter(k=>selected.includes(k)).map(k=>'<span>'+labels[k]+'<b>'+safe(vals[k]||'…')+'</b>'+(k===3?' ปี':'')+'</span>').join('')
+ const second=items([9,10,4,11,12])
+ return '<div class=profile><div class=identity><span class=who>ข้าพเจ้า '+(name?'<b>'+safe(name)+'</b>':'')+'</span>'+items([3,5,6,7,8])+'</div>'+(second?'<div class=identity>'+second+'</div>':'')+'</div>'
 }
 let b=a.map(fill),j=i?1:2;
 let out='<article class='+ (i?'guarantee':'loan') +'><h2>'+b[0]+'</h2><header><div>'+(i?'อ้างอิงสัญญากู้เลขที่ '+val('contract_no'):b[1])+'</div><div></div><div>'+b[j]+'</div><div>วันที่ '+b[j+1]+'</div></header><div class=lead></div>'+(i?'<div>ผู้กู้　'+val('borrower_name')+'</div>':'');
@@ -23,13 +26,13 @@ if(i){
  return  '<div class=surety><div class=identity><span>ผู้ค้ำประกันคนที่ '+who+'</span><span class=who>ข้าพเจ้า '+bold(name)+'</span>'+item(3,'อายุ',age_(person[10],data.start),'ปี')+item(5,'บ้านเลขที่',person[5])+item(6,'หมู่',person[11])+item(7,'ต.',person[12])+item(8,'อ.',person[13])+'</div>'+
  '<div class=identity>'+item(9,'จังหวัด',person[14])+item(10,'รหัสไปรษณีย์',person[15])+item(4,'เกิดวันที่',person[10]?data.date(person[10]):'…')+item(11,'เลขบัตรประชาชน',person[2])+item(12,'โทร.',person[16])+'</div></div>'}).join('')+
  '<p class=firstClause>ข้อ 1. ตามที่ '+val('borrower_name')+' ได้ทำสัญญากู้เงินกับกองทุนหมู่บ้านน้ำลัด <span class=when>ลงวันที่ '+(data.contract_date?val('contract_date'):'...... / ................. / ........')+'</span></p>'+
- '<div>จำนวนเงิน　　　'+val('loan_amount')+'　　　บาท　　('+val('amount_text')+')</div>'+
+ '<div style="text-align:left;word-spacing:normal;break-before:avoid">จำนวนเงิน&nbsp;'+val('loan_amount')+'&nbsp;บาท ('+val('amount_text')+')</div>'+
  '<div>กำหนดชำระเสร็จสิ้นภายในวันที่　'+spaced('due_date')+'　'+b[6].slice(b[6].indexOf('ข้าพเจ้าทราบ'))+'</div>';
 }
 for(let h=i?7:j+2;h<(i?11:12);h++){
 let x=b[h],raw=a[h];
 if(!i&&data.original&&h===7){
- out+='<p>ข้อ 1. เงินต้นคงเหลือยกมาจากปีก่อน '+val('loan_amount')+' บาท ('+val('amount_text')+') จากเงินกู้เริ่มต้น '+val('original')+' บาท</p><p>ข้อ 2. ดอกเบี้ยเท่ากับปีแรก เป็นเงิน '+val('interest')+' บาทต่อปี</p>';continue
+ out+='<p>ข้อ 1. เงินต้นคงเหลือยกมาจากปีก่อน '+val('loan_amount')+' บาท ('+val('amount_text')+')<br>จากเงินกู้เริ่มต้น '+val('original')+' บาท ('+val('original_text')+')</p><p>ข้อ 2. ดอกเบี้ยเท่ากับปีแรก เป็นเงิน '+val('interest')+' บาทต่อปี</p>';continue
 }
 if(!i&&data.original&&h===8)continue;
 if(!i&&h===9){
@@ -76,7 +79,7 @@ titles.push('สัญญาและค้ำประกัน');
 paths.push('M5 2h9l5 5v15H5z M14 2v6h5 M9 12h6 M9 16h6');
 function contracts(){
  const host=$('hero'),a=rows(),yearData=year();
- host.innerHTML=`<article><div class=row><select id=borrow aria-label="ผู้กู้"></select><select id=part aria-label="เอกสาร"><option value=0>เอกสารทั้งชุด</option><option value=1>สัญญากู้เงิน</option><option value=2>สัญญาค้ำทั้งสองคน</option></select><button class=go id=paperPrint disabled>พิมพ์ / บันทึก PDF</button></div>
+ host.innerHTML=`<article><div class=row><select id=borrow aria-label="ผู้กู้"></select><select id=part aria-label="เอกสาร"><option value=0>เอกสารทั้งชุด</option><option value=1>สัญญากู้เงิน</option><option value=2>สัญญาค้ำทั้งสองคน</option></select><button type=button class=go id=paperPrint disabled>พิมพ์ / บันทึก PDF</button></div>
  <div id=paperDates class=row><label>วันที่ลงนามค้ำประกัน<input id=signedOn type=date></label><label>วันที่กู้<input id=loanOn type=date></label><label>วันครบกำหนด<input id=endOn type=date></label><small>วันที่ในหน้านี้ใช้เฉพาะตอนพิมพ์ เว้นว่างเพื่อเขียนมือ</small></div>
  <div id=fields class=row></div><small>เลือกข้อมูลที่แสดงแยกตามเอกสาร • ชื่อในช่องลงนามและเงื่อนไขหลักคงไว้ตามสัญญา</small>
  <div id=choose></div><p id=check role=status></p><small>ก่อนลงนาม ควรให้ผู้เชี่ยวชาญตรวจข้อกำหนดเรื่องดอกเบี้ยผิดนัด ลูกหนี้ร่วม และการผ่อนเวลา</small></article>
@@ -99,7 +102,9 @@ $('paperDates').oninput=ev=>{
  if(ev.target.id==='loanOn'&&$('signedOn').dataset.follow==='yes')$('signedOn').value=ev.target.value;
  preview()
 };
+ let revision=0;
  function preview(){
+  const current=++revision;
   const r=a[pick.value],t=r.terms||{},s=$('loanOn').value,e=$('endOn').value,v=r.v;
  $('signedOn').parentElement.hidden=$('part').value==='1';
   const date=x=>iso_(x)?new Date(x+'T12:00').toLocaleDateString('th-TH',{dateStyle:'long'}):'';
@@ -118,13 +123,16 @@ $('paperDates').oninput=ev=>{
   });
   if(t.fixed!=null){
    fields.textContent+=' • เงินต้นปีแรก '+money(t.original)+' บาท';
-   data.original=money(t.original);data.portion=money(principal_(r,'ten'))
+   data.original=money(t.original);data.original_text=words(t.original);data.portion=money(principal_(r,'ten'))
   }
   if(!legacy(r)&&!t.approved)issues.push('ยังไม่อนุมัติหรือเป็นรายการเก่าที่ยังไม่มีข้อมูลอนุมัติ');
   if(!legacy(r)&&(!t.profiles||!s||!e||r.flag))issues.push('ตรวจข้อมูลและเงื่อนไขเงินกู้');
   const status=$('check');
   status.textContent=legacy(r)?'กู้แล้วปี 2568 • พิมพ์ได้โดยไม่ต้องอนุมัติซ้ำ '+issues.join(' • '):issues.length?'ฉบับร่าง • '+issues.join(' • '):'โปรดตรวจเลขที่ ชื่อ อายุ และที่อยู่ก่อนพิมพ์';
+  const draft=!legacy(r)&&issues.length>0;
+  const label=['ทั้งชุด (2 หน้า)','สัญญากู้เงิน','สัญญาค้ำประกัน'][+$('part').value];
   print.disabled=true;
+  print.textContent='กำลังจัดหน้า…';
   if(s&&e&&e<=s){status.textContent='วันครบกำหนดต้องหลังวันที่กู้';frame.hidden=true;return}
   frame.hidden=false;
   const html=pages(data,+$('part').value);
@@ -132,15 +140,29 @@ $('paperDates').oninput=ev=>{
    const d=frame.contentDocument;
    if(!d)return;
    await d.fonts.ready;
-   if(!frame.isConnected||d!==frame.contentDocument||!d.querySelector('article'))return;
+   if(current!==revision||!frame.isConnected||d!==frame.contentDocument||!d.querySelector('article'))return;
+   for(const row of d.querySelectorAll('.identity')){
+    const fields=Array.from(row.children)
+    row.style.columnGap='0px'
+    const free=row.clientWidth-fields.reduce((n,f)=>n+f.getBoundingClientRect().width,0)
+    const gap=free/Math.max(1,fields.length-1)
+    row.style.columnGap=(gap<4?8:Math.min(16,gap-.5))+'px'
+   }
    for(const el of d.querySelectorAll('article.guarantee'))if(el.offsetHeight>1122)el.classList.add('compact');
    frame.style.height=d.body.offsetHeight+'px';
-   if([...d.querySelectorAll('article')].some(el=>el.offsetHeight>1122||el.scrollWidth>el.clientWidth||[...el.querySelectorAll(".profile b")].some(b=>b.getBoundingClientRect().right>el.getBoundingClientRect().right-74))){status.textContent+=' • ข้อความล้นหน้า A4';return}
-   print.disabled=!legacy(r)&&!!issues.length;
+   if([...d.querySelectorAll('article')].some(el=>el.offsetHeight>1122||el.scrollWidth>el.clientWidth||[...el.querySelectorAll(".profile b")].some(b=>b.getBoundingClientRect().right>el.getBoundingClientRect().right-74))){status.textContent+=' • ข้อความล้นหน้า A4 กรุณาลดช่องข้อมูลที่เลือก';print.textContent='จัดหน้าเกิน A4';return}
+   print.textContent=(draft?'พิมพ์ฉบับร่าง • ':'พิมพ์')+label+' / PDF';
+   print.disabled=false;
   };
-  frame.srcdoc='<!doctype html><html lang=th><meta charset=utf-8><link rel=stylesheet href="sarabun-psk.css"><style>'+paperCSS+'</style><body><main>'+(!legacy(r)&&issues.length?html.replaceAll('<article class=','<article class="draft" data-form=').replaceAll('class="draft" data-form=loan','class="draft loan"').replaceAll('class="draft" data-form=guarantee','class="draft guarantee"'):html)+'</main></body></html>';
+  frame.srcdoc='<!doctype html><html lang=th><meta charset=utf-8><link rel=stylesheet href="sarabun-psk.css"><style>'+paperCSS+'.profile{white-space:normal;break-inside:avoid;margin-bottom:1.5mm}.profile .identity,.surety .identity{align-items:baseline;line-height:1.28}.profile .identity>span,.guarantee .identity>span{flex:none;max-width:100%;white-space:normal;overflow-wrap:anywhere}.profile .identity b{white-space:normal}.identity span:not(.who) b{white-space:nowrap}.loan p{text-wrap:pretty}.loan p b{white-space:nowrap}.draft:after{top:12mm;bottom:auto;left:30mm;font-size:13pt;font-weight:bold}</style><body><main>'+(draft?html.replaceAll('<article class=','<article class="draft" data-form=').replaceAll('class="draft" data-form=loan','class="draft loan"').replaceAll('class="draft" data-form=guarantee','class="draft guarantee"'):html)+'</main></body></html>';
  }
  pick.onchange=select;fields.oninput=preview;$('part').onchange=preview;
- print.onclick=()=>frame.contentWindow.print();
+ print.onclick=()=>{
+  if(print.disabled||!frame.isConnected)return;
+  try{
+   const w=frame.contentWindow;
+   w.focus();w.print()
+  }catch(e){$('check').textContent='เปิดหน้าพิมพ์ไม่ได้ กรุณาลองเปิดด้วย Chrome หรือ Edge'}
+ };
  select();
 }
