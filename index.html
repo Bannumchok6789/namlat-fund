@@ -298,7 +298,7 @@ function addReport(){
  modal('เพิ่มรายงาน • '+bankName(),field('ชื่อรายงาน','name')+'<label>ข้อมูล<select name=mode><option value=2>รับชำระจริง</option><option value=1>ประมาณการ</option></select></label><small>เลือกคอลัมน์เพิ่มเติมจากเลขสัญญา ชื่อผู้กู้ และช่องลงชื่อ</small>'+['วันที่','เงินต้นแรกกู้','เงินต้นก่อนชำระ','เงินต้นที่ชำระ','ดอกเบี้ย','ยอดรวม','ต้นคงเหลือ'].map((x,i)=>'<label><input type=checkbox checked name=c'+(i+2)+'> '+x+'</label>').join(''),f=>send({k:'report',name:f.name,mode:+f.mode,cols:[2,3,4,5,6,7,8].filter(i=>f['c'+i])}))
 }
 function reportButtons(){
- return ['ภาพรวม',bank==='baac'?'ประมาณการ 10%':'ประมาณการปิดหนี้',bank==='baac'?'รับจริง 10%':'รับชำระเต็มจำนวน',...db.reports[bank].map(x=>esc(x.name))].map((l,i)=>btn(l,'reportMode='+i+';draw()',reportMode===i?'go':'')).join('')+btn('+ เพิ่มรายงาน','addReport()')+btn('พิมพ์รายงาน','window.print()')
+ return ['ภาพรวม',bank==='baac'?'ประมาณการ 10%':'ประมาณการปิดหนี้',bank==='baac'?'รับจริง':'รับชำระเต็มจำนวน',...db.reports[bank].map(x=>esc(x.name))].map((l,i)=>btn(l,'reportMode='+i+';draw()',reportMode===i?'go':'')).join('')+btn('+ เพิ่มรายงาน','addReport()')+btn('พิมพ์รายงาน','window.print()')
 }
 function done(d){setupBooks_(d);d.y=d.books[bank];if(!db||!d.y[Y])Y=Math.max(...Object.keys(d.y).map(Number));if(db&&!db.y[Y+1]&&d.y[Y+1])Y++;pending=false;document.body.className='';db=d;$('box').close();draw()}
 function error(e){pending=false;document.body.className='';alert(e.message);if(!db)$('title').textContent='โหลดไม่ได้ โปรดตรวจสิทธิ์และรหัสชีต'}
@@ -452,12 +452,12 @@ function tenReport(){
  $('sub').textContent=actual?'รายงานสรุปการรับชำระเงินต้นและดอกเบี้ยตามสัญญากู้เงิน':'รายงานประมาณการชำระเงินต้นและดอกเบี้ยตามสัญญากู้เงิน';
  $('sub').dataset.period=bankName()+' • ปีสัญญา พ.ศ. '+Y;
  if(custom)$('sub').textContent=custom.name;
- $('msg').textContent=(offline?'ตัวอย่างข้อมูลสมมติ • ':'')+data.length+' จาก '+eligible.length+' ราย • หน่วยบาท'+(q?' • กรองตามคำค้น':'')+' — '+(bank==='gsb'?'ชำระเงินต้นคงเหลือทั้งหมดพร้อมดอกเบี้ย':actual?'กรณีชำระเงินต้นร้อยละ 10 ของเงินต้นตามสัญญากู้ครั้งแรก พร้อมดอกเบี้ย โดยชำระเงินต้นไม่เกินยอดคงเหลือ':'เฉพาะสัญญาที่อนุมัติแล้วและยังไม่ได้รับชำระ คำนวณเงินต้นร้อยละ 10 ของเงินต้นตามสัญญากู้ครั้งแรก ไม่เกินยอดคงเหลือ พร้อมดอกเบี้ย');
+ $('msg').textContent=(offline?'ตัวอย่างข้อมูลสมมติ • ':'')+data.length+' จาก '+eligible.length+' ราย • หน่วยบาท'+(q?' • กรองตามคำค้น':'')+' — '+(bank==='gsb'?'ชำระเงินต้นคงเหลือทั้งหมดพร้อมดอกเบี้ย':actual?'เงินต้นและดอกเบี้ยตามยอดรับจริง':actual?'กรณีชำระเงินต้นร้อยละ 10 ของเงินต้นตามสัญญากู้ครั้งแรก พร้อมดอกเบี้ย โดยชำระเงินต้นไม่เกินยอดคงเหลือ':'เฉพาะสัญญาที่อนุมัติแล้วและยังไม่ได้รับชำระ คำนวณเงินต้นร้อยละ 10 ของเงินต้นตามสัญญากู้ครั้งแรก ไม่เกินยอดคงเหลือ พร้อมดอกเบี้ย');
  if(reportMode===-5){$('sub').textContent='รายงานครบกำหนดชำระ';$('msg').textContent=(offline?'ข้อมูลสมมติ • ':'')+data.length+' จาก '+eligible.length+' ราย • ยังไม่ชำระและครบกำหนดภายในวันที่ '+dt(today)+' • ไม่รวมดอกเบี้ยผิดนัด'}
  if(reportMode===-1){$('sub').textContent='รายงานค้างชำระ';$('msg').textContent=(offline?'ข้อมูลสมมติ • ':'')+data.length+' ราย • เกินกำหนด ณ '+dt(todayTH())+' • ไม่รวมดอกเบี้ยผิดนัด'}
  if(actual)$('msg').textContent=(offline?'ข้อมูลสมมติ • ':'')+data.length+' จาก '+eligible.length+' ราย • ยอดตามที่รับจริง หน่วยบาท';
- $('hero').innerHTML='<div class=grid>'+[bank==='gsb'?'เงินต้นทั้งหมด':'เงินต้น 10%','ดอกเบี้ย',actual?'รวมรับจริง':'รวมประมาณการ',actual?'ต้นคงเหลือ':'ต้นหลังชำระตามแผน'].map((label,i)=>'<article><small>'+label+'</small><strong>'+fmt(totals[i+2])+'</strong>บาท</article>').join('')+'</div>';
- const headers=['เลขที่<br>สัญญา','ชื่อผู้กู้',actual?'วันที่รับชำระ':dueHeading('วันครบกำหนด'),'เงินต้น<br>แรกกู้','เงินต้น<br>ก่อนชำระ',bank==='gsb'?'เงินต้น<br>ทั้งหมด':'เงินต้น<br>ร้อยละ 10','ดอกเบี้ย',actual?'รวมเงิน<br>ที่รับชำระ':'รวมยอด<br>ประมาณการ','เงินต้น<br>คงเหลือ'];
+ $('hero').innerHTML='<div class=grid>'+[bank==='gsb'?'เงินต้นทั้งหมด':actual?'เงินต้นรับจริง':'เงินต้น 10%','ดอกเบี้ย',actual?'รวมรับจริง':'รวมประมาณการ',actual?'ต้นคงเหลือ':'ต้นหลังชำระตามแผน'].map((label,i)=>'<article><small>'+label+'</small><strong>'+fmt(totals[i+2])+'</strong>บาท</article>').join('')+'</div>';
+ const headers=['เลขที่<br>สัญญา','ชื่อผู้กู้',actual?'วันที่รับชำระ':dueHeading('วันครบกำหนด'),'เงินต้น<br>แรกกู้','เงินต้น<br>ก่อนชำระ',bank==='gsb'?'เงินต้น<br>ทั้งหมด':actual?'เงินต้น<br>รับจริง':'เงินต้น<br>ร้อยละ 10','ดอกเบี้ย',actual?'รวมเงิน<br>ที่รับชำระ':'รวมยอด<br>ประมาณการ','เงินต้น<br>คงเหลือ'];
  const cols=custom?[0,1,...custom.cols]:headers.map((_,i)=>i);
  $('bodyRows').innerHTML='<table class=ten><thead><tr><th>'+cols.map(i=>headers[i]).join('</th><th>')+'</th><th>ลงชื่อผู้ชำระเงิน</th></tr></thead><tbody>'+lines.map(row=>'<tr><td>'+cols.map(i=>row[i]).join('</td><td>')+'</td><td class=payer></td></tr>').join('')+(lines.length?'':'<tr><td colspan="'+(cols.length+1)+'">ไม่มีรายการ</td></tr>')+'<tr><td class=summary colspan=2>รวม '+data.length+' ราย</td><td>'+cols.slice(2).map(i=>i===2?'':fmt(totals[i-3])).join('</td><td>')+'</td><td></td></tr></tbody></table><section class="reportSign"><span>ลงชื่อ <i></i><br>( <i></i> )<br><strong>ผู้จัดทำรายงาน</strong><br>วันที่ ....... / ....... / ............</span><span>ลงชื่อ <i></i><br>( <i></i> )<br><strong>ผู้ตรวจสอบ</strong><br>วันที่ ....... / ....... / ............</span></section>'
 }
@@ -470,7 +470,7 @@ let r=rows().find(x=>x.id===id),p=member(id);
 if(!(id+db.m[id][1]+p[1]+(db.m[id][16]||'')+(r?.g||[]).map(x=>member(x)[1]).join('')).toLowerCase().replace(/\s/g,'').includes(q))return;
 if(T===1)return lines.push([esc(id),esc(db.m[id][1]),esc(db.m[id][5]),esc(age_(db.m[id][10],todayTH())??'—'),esc(db.m[id][16]||'—'),r?money(r.v):'—',rows().filter(x=>x.g.includes(id)).length,btn('แก้ทะเบียนกลาง','editMember('+j+')')]);
 if(f==='due'&&(r.pay||todo(r))||f==='todo'&&!todo(r)||f==='paid'&&!r.pay||f==='wait'&&r.pay)return;
-let prev=db.y[Y-1]?.rows.find(x=>x.id===id),line=[r.n,nameOf(id)+'<small>'+esc(id)+'</small>'],status=todo(r)?badge(r.terms?.projected?'ตามแผน • รอรับชำระปีก่อน':r.flag?'ตรวจยอด':r.terms?'รออนุมัติ':'ร่าง',true):r.pay?badge(r.pay.principal?(balance_(r)?'ต้น 10% + ดอกเบี้ย':'ปิดหนี้แล้ว'):'เฉพาะดอกเบี้ย'):badge(legacy(r)?'กู้แล้ว • ปี 2568':'อนุมัติแล้ว'),editBtn=year().closed||r.pay||r.snap||issued(r)?'ล็อกแล้ว':btn(todo(r)?'ตรวจสอบ':'แก้ไข','edit('+j+')')+(r.terms?.start&&!r.terms.projected&&!r.flag?btn('อนุมัติ','approveLoan('+j+')','go'):'');
+let prev=db.y[Y-1]?.rows.find(x=>x.id===id),line=[r.n,nameOf(id)+'<small>'+esc(id)+'</small>'],status=todo(r)?badge(r.terms?.projected?'ตามแผน • รอรับชำระปีก่อน':r.flag?'ตรวจยอด':r.terms?'รออนุมัติ':'ร่าง',true):r.pay?badge(r.pay.principal?(balance_(r)?'ชำระต้น + ดอกเบี้ย':'ปิดหนี้แล้ว'):'เฉพาะดอกเบี้ย'):badge(legacy(r)?'กู้แล้ว • ปี 2568':'อนุมัติแล้ว'),editBtn=year().closed||r.pay||r.snap||issued(r)?'ล็อกแล้ว':btn(todo(r)?'ตรวจสอบ':'แก้ไข','edit('+j+')')+(r.terms?.start&&!r.terms.projected&&!r.flag?btn('อนุมัติ','approveLoan('+j+')','go'):'');
 if(T===0)line.push(money(r.v),money(interest_(r)),status,editBtn);
 if(T===2)line.push(money(r.v)+(r.terms?.start?'<small>'+r.terms.rate+'% • '+dt(r.terms.start)+' – '+dt(r.terms.end)+'</small>':''),db.y[Y-1]?money(r.v-(prev?.v||0)):'—',r.g.map(nameOf).join('<br>')||'ยังไม่เลือก',status,editBtn);
 if(T===3)line.push(money(interest_(r)),r.pay?money(r.pay.principal):'—',money(balance_(r)),r.pay?dt(r.pay.date):'—',r.pay||!issued(r)||year().closed?status:btn('รับชำระ','pay('+j+')','go'));
@@ -494,6 +494,18 @@ function openYear(){
 function dates(){modal('วันที่เริ่มต้นสำหรับร่างใหม่',field('วันทำสัญญา / เริ่มชำระ','s',year().s,'date')+field('ครบกำหนด','e',year().e,'date'),f=>send({k:'dates',...f}))}
 function pay(i){
  const r=rows()[i],interest=interest_(r);
+ if(bank==='baac'){
+  const min=principal_(r,'ten');
+  modal('รับชำระ • '+nameOf(r.id),`<p>เงินต้นแรกกู้ ${money(baseLoan_(r))} บาท<br>คงเหลือ ${money(r.v)} บาท • ดอกเบี้ย ${money(interest)} บาท</p>`+field('วันที่รับ','d','','date')+
+   `<label>เงินต้นที่รับชำระ (บาท)<input name="principal" type="number" required step="0.01" min="${min}" max="${r.v}" value="${min.toFixed(2)}"></label><small>ขั้นต่ำ 10% ของเงินต้นแรกกู้ แต่ไม่เกินยอดคงเหลือ<br>รับได้ ${money(min)} ถึง ${money(r.v)} บาท</small><p id="receipt" aria-live="polite"></p>`,
+   f=>{
+    if(!offline&&!db.flexPrincipal&&+f.principal!==min)return alert('กรุณาอัปเดต Code.gs และเผยแพร่เวอร์ชันใหม่ก่อนรับเงินต้นเกินขั้นต่ำ');
+    if(confirm('ยืนยันรับเงินต้น '+money(+f.principal)+' บาท วันที่ '+dt(f.d)+'\n'+$('receipt').textContent))send({k:'pay',id:r.id,type:'ten',d:f.d,...(+f.principal===min?{}:{principal:f.principal})})
+   });
+  const input=$('form').elements.principal;
+  input.oninput=()=>{$('receipt').textContent=input.validity.valid?'รวมรับพร้อมดอกเบี้ย '+money(+input.value+interest)+' บาท • เงินต้นคงเหลือ '+money(r.v-input.value)+' บาท':'กรุณากรอกยอดในช่วงที่กำหนด ทศนิยมไม่เกิน 2 ตำแหน่ง'};
+  input.oninput();return
+ }
  const total=k=>money(principal_(r,k)+interest);
  modal('รับชำระ • '+nameOf(r.id),'<p>เงินต้นปีแรก '+money(baseLoan_(r))+' บาท<br>เงินต้นคงเหลือ '+money(r.v)+' บาท<br>ดอกเบี้ย '+money(interest)+' บาท</p>'+field('วันที่รับ','d','','date')+
  '<input type=hidden name=type value="'+payKind()+'"><b>'+bankName()+' • '+(bank==='baac'?'ต้น 10% พร้อมดอกเบี้ย':'เงินต้นทั้งหมดพร้อมดอกเบี้ย')+' '+total(payKind())+' บาท</b><p id=receipt></p>',
@@ -504,4 +516,4 @@ function pay(i){
  };$('form').elements.namedItem('type').dispatchEvent(new Event('change'))
 }
 function closeYear(){if(confirm('ปิดปีและล็อกรายการทั้งหมด?'))send({k:'close'})}
-</script><script src="rules.js"></script><script src="forms.js"></script><script src="contracts-banks.js"></script><script src="login-banks.js"></script></body></html>
+</script><script src="rules.js?v=flexPrincipal"></script><script src="forms.js"></script><script src="contracts-banks.js"></script><script src="login-banks.js"></script></body></html>

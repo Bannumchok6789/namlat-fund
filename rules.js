@@ -2,6 +2,13 @@ function iso_(s){return typeof s==='string'&&/^\d{4}-\d\d-\d\d$/.test(s)&&isFini
 function age_(dob,s){return iso_(dob)&&iso_(s)?+s.slice(0,4)-dob.slice(0,4)-(s.slice(5)<dob.slice(5)):null}
 function baseLoan_(r){return r.terms?.original??r.v}
 function balance_(r){return Math.round((r.v-(r.pay?.principal||0))*100)/100}
+function receivedPrincipal_(r,a){
+ const min=principal_(r,a.type);
+ if(a.principal===undefined)return min;
+ const v=a.principal;
+ if(a.bank!=='baac'||a.type!=='ten'||typeof v!=='string'||!/^\d+(\.\d{1,2})?$/.test(v)||!(+v>=min&&+v<=r.v))throw Error('ตรวจเงินต้นขั้นต่ำ 10% และไม่เกินยอดคงเหลือ');
+ return +v
+}
 function principal_(r,type){
  if(type==='interest')return 0;
  if(type==='full')return r.v;
@@ -110,10 +117,10 @@ function changeFund_(db,a){
  if(a.k==='pay'){
   if(priorLoan_(a.bank,a.y,r)){
    check(!r.pay&&!r.flag&&iso_(a.d)&&(!y.s||a.d>=y.s),'ตรวจวันที่หรือยอดเดิม และห้ามรับซ้ำ');
-   r.pay={date:a.d,type:a.type,principal:principal_(r,a.type),interest:interest_(r)};return
+   r.pay={date:a.d,type:a.type,principal:receivedPrincipal_(r,a),interest:interest_(r)};return
   }
   check(r?.terms?.approved&&a.d>=r.terms.start,'ต้องอนุมัติก่อนและตรวจวันที่รับเงิน');
-  const amount=interest_(r),principal=principal_(r,a.type);
+  const amount=interest_(r),principal=receivedPrincipal_(r,a);
   apply_({...db,y:{...db.y,[a.y]:{...y,s:r.terms.start}}},{...a,type:a.type==='ten'?'interest':a.type});
   r.pay={...r.pay,type:a.type,principal,interest:amount};return
  }

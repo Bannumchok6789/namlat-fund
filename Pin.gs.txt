@@ -54,7 +54,7 @@ function pinData_(a,rev){
  const paymentModes=new Map(tables[4].map(row=>[row[0],row[2]]));
  for(const yr of Object.values(db.y))for(const r of yr.rows)if(r.pay){
   const mode=paymentModes.get(r.key);
-  r.pay.type=mode==='ต้น 10% พร้อมดอกเบี้ย'?'ten':mode==='ทั้งหมด'?'full':mode==='เฉพาะดอกเบี้ย'?'interest':'unknown'
+  r.pay.type=(mode==='ต้น 10% พร้อมดอกเบี้ย'||mode==='ต้นขั้นต่ำ 10% พร้อมดอกเบี้ย')?'ten':mode==='ทั้งหมด'?'full':mode==='เฉพาะดอกเบี้ย'?'interest':'unknown'
  }
  const details=new Map(tables[7].map(([key,json],i)=>[key,{json,i}]));
  if(details.size!==tables[7].length)throw Error('ข้อมูลรายปีซ้ำ');
@@ -77,7 +77,7 @@ function pinData_(a,rev){
  }
  db.address=get('shared/address');
  db.reports=get('bank/reports')||db.reports;
- refreshPlans_(db.books.baac);db.planVersion=1;
+ refreshPlans_(db.books.baac);db.planVersion=1;db.flexPrincipal=true;
  db.canDeleteDraftYear=true;
  if(!a)return db;
  if(db.rev!==rev)throw Error('ข้อมูลเปลี่ยนแล้ว ให้โหลดหน้าใหม่');
@@ -134,7 +134,7 @@ function pinData_(a,rev){
  if(['close','dates'].includes(a.k))write(1,tables[1].findIndex(x=>+x[0]===a.y),[a.y,1000000,.09,y.s,y.e,y.closed?'ปิดปี':'เปิดปี']);
  const r=y.rows.find(x=>x.id===a.id);
  if(a.k==='approve'){loan(r,a.y,tables[2].findIndex(x=>x[0]===key));put('l/'+key,r.terms)}
- if(a.k==='pay')write(4,-1,[key,a.d,a.type==='full'?'ทั้งหมด':a.type==='ten'?'ต้น 10% พร้อมดอกเบี้ย':'เฉพาะดอกเบี้ย',r.pay.principal,r.pay.interest,Utilities.getUuid()]);
+ if(a.k==='pay')write(4,-1,[key,a.d,a.type==='full'?'ทั้งหมด':a.type==='ten'?(a.principal!==undefined?'ต้นขั้นต่ำ 10% พร้อมดอกเบี้ย':'ต้น 10% พร้อมดอกเบี้ย'):'เฉพาะดอกเบี้ย',r.pay.principal,r.pay.interest,Utilities.getUuid()]);
  if(['remove','save'].includes(a.k)){
  let index=tables[2].findIndex(x=>x[0]===key);
  if(a.k==='remove')remove(2,index);else {loan(r,a.y,index);put('l/'+r.key,r.terms)}
@@ -151,6 +151,13 @@ function iso_(s){return typeof s==='string'&&/^\d{4}-\d\d-\d\d$/.test(s)&&isFini
 function age_(dob,s){return iso_(dob)&&iso_(s)?+s.slice(0,4)-dob.slice(0,4)-(s.slice(5)<dob.slice(5)):null}
 function baseLoan_(r){return r.terms?.original??r.v}
 function balance_(r){return Math.round((r.v-(r.pay?.principal||0))*100)/100}
+function receivedPrincipal_(r,a){
+ const min=principal_(r,a.type);
+ if(a.principal===undefined)return min;
+ const v=a.principal;
+ if(a.bank!=='baac'||a.type!=='ten'||typeof v!=='string'||!/^\d+(\.\d{1,2})?$/.test(v)||!(+v>=min&&+v<=r.v))throw Error('ตรวจเงินต้นขั้นต่ำ 10% และไม่เกินยอดคงเหลือ');
+ return +v
+}
 function principal_(r,type){
  if(type==='interest')return 0;
  if(type==='full')return r.v;
@@ -259,10 +266,10 @@ function changeFund_(db,a){
  if(a.k==='pay'){
   if(priorLoan_(a.bank,a.y,r)){
    check(!r.pay&&!r.flag&&iso_(a.d)&&(!y.s||a.d>=y.s),'ตรวจวันที่หรือยอดเดิม และห้ามรับซ้ำ');
-   r.pay={date:a.d,type:a.type,principal:principal_(r,a.type),interest:interest_(r)};return
+   r.pay={date:a.d,type:a.type,principal:receivedPrincipal_(r,a),interest:interest_(r)};return
   }
   check(r?.terms?.approved&&a.d>=r.terms.start,'ต้องอนุมัติก่อนและตรวจวันที่รับเงิน');
-  const amount=interest_(r),principal=principal_(r,a.type);
+  const amount=interest_(r),principal=receivedPrincipal_(r,a);
   apply_({...db,y:{...db.y,[a.y]:{...y,s:r.terms.start}}},{...a,type:a.type==='ten'?'interest':a.type});
   r.pay={...r.pay,type:a.type,principal,interest:amount};return
  }
