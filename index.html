@@ -354,9 +354,19 @@ function dueByToday(r,today){
  const end=r.terms?.end||year().e
  return issued(r)&&!r.pay&&iso_(end)&&end<=today
 }
+function reportRows(){
+ const previous=new Map((db.y[Y-1]?.rows||[]).map(r=>[r.id,r]));
+ return rows().filter(r=>{
+  if(r.pay||r.snap||year().closed)return true;
+  const prev=previous.get(r.id);
+  const inherited=r.terms?.projected||r.terms?.original!=null||(!r.terms&&prev&&+Y>2568);
+  if(!inherited)return true;
+  return !!prev?.pay&&balance_(prev)>0
+ })
+}
 function reportHub(){
  const today=todayTH()
- const active=rows().filter(r=>issued(r)||r.pay||r.snap),due=active.filter(r=>!r.pay&&issued(r)),paid=active.filter(r=>r.pay)
+ const active=reportRows().filter(r=>issued(r)||r.pay||r.snap),due=active.filter(r=>!r.pay&&issued(r)),paid=active.filter(r=>r.pay)
  const late=due.filter(r=>(r.terms?.end||year().e||'9999-12-31')<todayTH())
  const amount=r=>r.pay?r.pay.principal+r.pay.interest:principal_(r,payKind())+interest_(r)
  const total=list=>money(add(list,amount))
@@ -371,8 +381,8 @@ function reportHub(){
  ${tile(-5,5,'ถึงกำหนดวันนี้หรือก่อนหน้า และยังไม่ชำระ',due.filter(r=>dueByToday(r,today)).length+' รายการ','#225b68','ครบกำหนดชำระ')}
  ${tile(-1,5,'เลยวันครบกำหนดและยังไม่ได้รับเงิน',late.length+' รายการ','#a65626')}</div>
  <h2>ทะเบียนและสรุปผล</h2><div class="deck">
- ${tile(-2,2,'วงเงิน วันทำสัญญา และวันครบกำหนด',rows().length+' รายการ รวมร่าง','#52669a')}
- ${tile(-3,1,'ผู้ค้ำทั้งสองคนแยกตามสัญญา',rows().length+' รายการ รวมร่าง','#8a538e')}
+ ${tile(-2,2,'วงเงิน วันทำสัญญา และวันครบกำหนด',reportRows().length+' รายการ รวมร่าง','#52669a')}
+ ${tile(-3,1,'ผู้ค้ำทั้งสองคนแยกตามสัญญา',reportRows().length+' รายการ รวมร่าง','#8a538e')}
  ${tile(-4,4,'ยอดกู้ รับคืน และเงินต้นคงเหลือ',active.length+' สัญญา ไม่รวมร่าง','#14726f')}</div>
  <div class="row"><h2>รายงานของ${bankName()}</h2>${btn('＋ เพิ่มรายงาน','addReport()','go')}</div>
  <div class="deck">${db.reports[bank].map((x,j)=>tile(j+3,6,x.mode===1?'ประมาณการ':'รับชำระจริง','เปิดรายงาน','#167266',x.name)).join('')}</div></div>`
@@ -380,7 +390,7 @@ function reportHub(){
 function otherReport(){
  const mode=reportMode,annual=mode===-4,guards=mode===-3
  const q=$('search').value.trim().toLowerCase()
- const data=rows().filter(r=>(!annual||r.pay||issued(r)||r.snap)&&[r.id,member(r.id)[1],...r.g.map(id=>member(id)?.[1])].join(' ').toLowerCase().includes(q))
+ const data=reportRows().filter(r=>(!annual||r.pay||issued(r)||r.snap)&&[r.id,member(r.id)[1],...r.g.map(id=>member(id)?.[1])].join(' ').toLowerCase().includes(q))
  const head=['เลขที่','ผู้กู้',...(annual?['เงินต้น','รับเงินต้น','รับดอกเบี้ย','รวมรับ','ต้นคงเหลือ']:guards?['ผู้ค้ำคนที่ 1','ผู้ค้ำคนที่ 2','สถานะ']:['วันที่กู้',dueHeading('ครบกำหนด'),'เงินต้น','อัตราต่อปี','สถานะ'])]
  const f=(r,i)=>esc(r.terms?.profiles?.[i]?.[1]||member(i?r.g[i-1]:r.id)?.[1]||'—')
  const sums=[0,0,0,0,0]
@@ -409,7 +419,7 @@ function toggleReports(){largeReport=!largeReport;sizeReports()}
 function draw(){bankBar();$('compat').hidden=!db.readOnly;sizeReports();
 const main=document.querySelector('main');main.classList.toggle('annualInk',T===4);main.classList.toggle('home',T===0);main.dataset.bank=bank;
 
-let a=rows(),v=add(a,r=>r.v),paid=a.filter(r=>r.pay),p=add(paid,r=>r.pay.principal),i=add(paid,r=>r.pay.interest),pc=a.length?Math.round(100*paid.length/a.length):0,closed=year().closed;
+let a=T===0?reportRows():rows(),v=add(a,r=>r.v),paid=a.filter(r=>r.pay),p=add(paid,r=>r.pay.principal),i=add(paid,r=>r.pay.interest),pc=a.length?Math.round(100*paid.length/a.length):0,closed=year().closed;
 $('year').innerHTML=Object.keys(db.y).map(y=>'<option value="'+y+'" '+(+y===Y?'selected':'')+'>ปี '+y+'</option>').join('');
 if(offline)$('demo').textContent='โหมดทดลอง • ใช้ข้อมูลสมมติเท่านั้น';
 $('title').textContent=(T===4?'รายงานประจำปี พ.ศ. '+Y:titles[T]+(T===1||T===5?'':' ปี '+Y))+(T===1?'':T===5?' • ทุกธนาคาร':' • '+bankName())+(closed?' • ปิดปีแล้ว':'');
@@ -445,7 +455,7 @@ function setYearDates(){
 function tenReport(){
  const custom=db.reports[bank][reportMode-3],actual=(custom?.mode??reportMode)===2, q=$('search').value.toLowerCase().replace(/\s/g,'');
  const today=todayTH()
- const eligible=rows().filter(r=>reportMode===-5?dueByToday(r,today):actual?r.pay:issued(r)&&!r.pay&&(reportMode!==-1||(r.terms?.end||year().e||'9999-12-31')<todayTH()));
+ const eligible=reportRows().filter(r=>reportMode===-5?dueByToday(r,today):actual?r.pay:issued(r)&&!r.pay&&(reportMode!==-1||(r.terms?.end||year().e||'9999-12-31')<todayTH()));
  const data=eligible.filter(r=>(r.id+member(r.id)[1]+(r.terms?.profiles?.[0]?.[1]||'')).toLowerCase().replace(/\s/g,'').includes(q));
  const totals=[0,0,0,0,0,0],fmt=n=>money(n/100),cents=n=>Math.round(n*100);
  const lines=data.map(r=>{
@@ -581,10 +591,15 @@ function dates(){modal('ตั้งวันที่สัญญากลา�
 function pay(i){
  const r=rows()[i],interest=interest_(r);
  if(bank==='baac'){
-  const min=principal_(r,'ten');
-  modal('รับชำระ • '+nameOf(r.id),`<p>เงินต้นแรกกู้ ${money(baseLoan_(r))} บาท<br>คงเหลือ ${money(r.v)} บาท • ดอกเบี้ย ${money(interest)} บาท</p>`+field('วันที่รับ','d','','date')+
+  const min=principal_(r,'ten'),start=legacy(r)?year().s:r.terms?.start;
+  if(r.pay)return alert('สัญญานี้มีรายการรับชำระแล้ว กรุณาตรวจประวัติการรับชำระ');
+  if(r.flag)return alert('รายการนี้มีสถานะ “ตรวจยอด” กรุณาตรวจสอบยอดเดิมในหน้าจัดสรรและอนุมัติก่อนรับชำระ');
+  if(start&&!iso_(start))return alert('รูปแบบวันทำสัญญาไม่ถูกต้อง กรุณาตรวจวันที่ในหน้าจัดสรรและอนุมัติ');
+  modal('รับชำระ • '+nameOf(r.id),`<p>เงินต้นแรกกู้ ${money(baseLoan_(r))} บาท<br>คงเหลือ ${money(r.v)} บาท • ดอกเบี้ย ${money(interest)} บาท</p>`+(start?'<small>วันทำสัญญา '+dt(start)+'</small>':'')+field('วันที่รับ','d','','date')+
    `<label>เงินต้นที่รับชำระ (บาท)<input name="principal" type="number" required step="0.01" min="${min}" max="${r.v}" value="${min.toFixed(2)}"></label><small>ขั้นต่ำ 10% ของเงินต้นแรกกู้ แต่ไม่เกินยอดคงเหลือ<br>รับได้ ${money(min)} ถึง ${money(r.v)} บาท</small><p id="receipt" aria-live="polite"></p>`,
    f=>{
+    if(!iso_(f.d))return alert('กรุณาเลือกวันที่รับชำระให้ครบ');
+    if(start&&f.d<start)return alert('วันที่รับชำระ '+dt(f.d)+' อยู่ก่อนวันทำสัญญา '+dt(start)+' กรุณาตรวจสอบวันที่ทั้งสองก่อนบันทึก');
     if(!offline&&!db.flexPrincipal&&+f.principal!==min)return alert('กรุณาอัปเดต Code.gs และเผยแพร่เวอร์ชันใหม่ก่อนรับเงินต้นเกินขั้นต่ำ');
     if(confirm('ยืนยันรับเงินต้น '+money(+f.principal)+' บาท วันที่ '+dt(f.d)+'\n'+$('receipt').textContent))send({k:'pay',id:r.id,type:'ten',d:f.d,...(+f.principal===min?{}:{principal:f.principal})})
    });
@@ -602,4 +617,4 @@ function pay(i){
  };$('form').elements.namedItem('type').dispatchEvent(new Event('change'))
 }
 function closeYear(){if(confirm('ปิดปีและล็อกรายการทั้งหมด?'))send({k:'close'})}
-</script><script src="rules.js?v=phoneOptional"></script><script src="forms.js?v=phoneOptional"></script><script src="contracts-banks.js?v=be"></script><script src="login-banks.js"></script></body></html>
+</script><script src="rules.js?v=payReason"></script><script src="forms.js?v=phoneOptional"></script><script src="contracts-banks.js?v=be"></script><script src="login-banks.js"></script></body></html>

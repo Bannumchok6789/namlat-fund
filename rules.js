@@ -117,7 +117,10 @@ function changeFund_(db,a){
  }
  if(a.k==='pay'){
   if(priorLoan_(a.bank,a.y,r)){
-   check(!r.pay&&!r.flag&&iso_(a.d)&&(!y.s||a.d>=y.s),'ตรวจวันที่หรือยอดเดิม และห้ามรับซ้ำ');
+   check(!r.pay,'สัญญานี้มีรายการรับชำระแล้ว');
+   check(!r.flag,'กรุณาตรวจสอบยอดเดิมก่อนรับชำระ');
+   check(iso_(a.d),'กรุณาตรวจวันที่รับชำระ');
+   check(!y.s||a.d>=y.s,'วันที่รับชำระอยู่ก่อนวันทำสัญญากลาง');
    r.pay={date:a.d,type:a.type,principal:receivedPrincipal_(r,a),interest:interest_(r)};return
   }
   check(r?.terms?.approved&&a.d>=r.terms.start,'ต้องอนุมัติก่อนและตรวจวันที่รับเงิน');
