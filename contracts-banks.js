@@ -103,7 +103,7 @@ $('paperDates').oninput=ev=>{
   const r=a[pick.value],t=r.terms||{},s=$('loanOn').value,e=$('endOn').value,v=r.v;
  $('signedOn').parentElement.hidden=$('part').value==='1';
   const date=x=>iso_(x)?new Date(x+'T12:00').toLocaleDateString('th-TH',{dateStyle:'long'}):'';
-  const group=(t.profiles||[r.id,r.g[0],r.g[1]].map(id=>member(id)||[])).map(p=>addressFor_(db,p));
+  const group=(t.profiles||[r.id,r.g[0],r.g[1]].map(id=>(legacy(r)&&year().people?.[id])||member(id)||[])).map(p=>addressFor_(db,p));
   const choices=Array.from($('choose').children,el=>Array.from(el.querySelectorAll('input:checked'),x=>+x.value));
   const data={signed:date($('signedOn').value),bank,group,choices,date,start:s,contract_no:r.n+" / "+Y+" • "+bankName(),contract_date:date(s),start_date:date(s),due_date:date(e),interest_rate:String(t.rate??9),loan_amount:money(v),amount_text:words(v),borrower_name:group[0][1],guarantor_1:group[1][1],guarantor_2:group[2][1],interest:money(interest_(r)),total:money(principal_(r,payKind())+interest_(r))};
   fields.textContent=(date(s)||'ยังไม่ตั้งวันที่')+' – '+date(e)+' • '+data.interest_rate+'% ต่อปี • ดอกเบี้ย '+data.interest+' บาท';

@@ -240,7 +240,7 @@ main[data-bank=gsb] .go{background:var(--accent)}
 <script>
 const $=id=>document.getElementById(id),esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;'),money=n=>Number(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}),dt=x=>new Date(x+'T12:00').toLocaleDateString('th-TH',{dateStyle:'medium'});
 let db,Y=2568,T=0,offline=false,pending=false;
-const year=()=>db.y[Y],rows=()=>year().rows,member=id=>year().people?.[id]||db.m[id],nameOf=id=>esc(member(id)?.[1]||'รอเลือก'),btn=(t,fn,c='')=>'<button class="'+c+'" onclick="'+fn+'">'+t+'</button>',opts=(v='',exclude=[])=>'<option value="">เลือกสมาชิก</option>'+Object.keys(db.m).map(member).filter(p=>!exclude.includes(p[0])).map(p=>'<option value="'+esc(p[0])+'" '+(p[0]===v?'selected':'')+'>'+esc(p[0]+' • '+p[1])+'</option>').join('');
+const year=()=>db.y[Y],rows=()=>year().rows,member=id=>db.m[id],nameOf=id=>esc(member(id)?.[1]||'รอเลือก'),btn=(t,fn,c='')=>'<button class="'+c+'" onclick="'+fn+'">'+t+'</button>',opts=(v='',exclude=[])=>'<option value="">เลือกสมาชิก</option>'+Object.keys(db.m).map(member).filter(p=>!exclude.includes(p[0])).map(p=>'<option value="'+esc(p[0])+'" '+(p[0]===v?'selected':'')+'>'+esc(p[0]+' • '+p[1])+'</option>').join('');
 let bank='baac';
 const bankName=()=>bank==='baac'?'ธ.ก.ส.':'ธนาคารออมสิน',payKind=()=>bank==='baac'?'ten':'full';
 function switchBank(key){
@@ -276,7 +276,7 @@ function reportButtons(){
 }
 function done(d){setupBooks_(d);d.y=d.books[bank];if(!db||!d.y[Y])Y=Math.max(...Object.keys(d.y).map(Number));if(db&&!db.y[Y+1]&&d.y[Y+1])Y++;pending=false;document.body.className='';db=d;$('box').close();draw()}
 function error(e){pending=false;document.body.className='';alert(e.message);if(!db)$('title').textContent='โหลดไม่ได้ โปรดตรวจสิทธิ์และรหัสชีต'}
-function send(a){if(db.readOnly)return alert('ยังบันทึกไม่ได้ กรุณาอัปเดต Pin.gs ก่อน');if(pending)return;pending=true;document.body.className='busy';a.y=Y;a.bank=bank;
+function send(a){if(db.readOnly)return alert('ยังบันทึกไม่ได้ กรุณาอัปเดต Pin.gs ก่อน');if(pending)return;if(!offline&&!db.planVersion&&['new','save','approve','member'].includes(a.k))return alert('กรุณาอัปเดต Pin.gs ก่อนใช้ระบบยกยอดและทะเบียนกลาง');pending=true;document.body.className='busy';a.y=Y;a.bank=bank;
 try{bankChange_(structuredClone(db),structuredClone(a))}catch(e){pending=false;document.body.className='';alert(e.message);return}
 requestData(a,db.rev)}
 const titles=['ภาพรวม','ทะเบียนสมาชิกกลาง','จัดสรรและอนุมัติ','รับชำระเงิน','รายงานประจำปี','ประวัติการบันทึก'],paths=['M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z','M3 20v-2q0-5 7-5t7 5v2M14 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M18 4q6 4 0 7M19 14q3 1 3 6','M3 6h18v13H3z M3 10h18 M7 15h3','M3 6h18v13H3z M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0','M3 3v18h18M8 16V9m5 7V4m5 12v-5','M3 12a9 9 0 1 0 3-7L3 8m0-5v5h5m4 0v5l3 2'];
@@ -425,9 +425,9 @@ if(T===5)lines=db.logs.map(x=>x.map((v,j)=>esc(j===1?({address:'ที่อย�
 else (T===1?Object.keys(db.m):rows().map(r=>r.id)).forEach((id,j)=>{
 let r=rows().find(x=>x.id===id),p=member(id);
 if(!(id+db.m[id][1]+p[1]+(db.m[id][16]||'')+(r?.g||[]).map(x=>member(x)[1]).join('')).toLowerCase().replace(/\s/g,'').includes(q))return;
-if(T===1)return lines.push([esc(id),esc(db.m[id][1])+(year().people?.[id]?'<small>ปี '+Y+' • '+nameOf(id)+'</small>':''),esc(db.m[id][5]),esc(age_(db.m[id][10],todayTH())??'—'),esc(db.m[id][16]||'—'),r?money(r.v):'—',rows().filter(x=>x.g.includes(id)).length,btn('แก้ทะเบียนกลาง','editMember('+j+')')+(year().closed?'':btn('แก้เฉพาะปี '+Y,'editMember('+j+',true)'))]);
+if(T===1)return lines.push([esc(id),esc(db.m[id][1]),esc(db.m[id][5]),esc(age_(db.m[id][10],todayTH())??'—'),esc(db.m[id][16]||'—'),r?money(r.v):'—',rows().filter(x=>x.g.includes(id)).length,btn('แก้ทะเบียนกลาง','editMember('+j+')')]);
 if(f==='due'&&(r.pay||todo(r))||f==='todo'&&!todo(r)||f==='paid'&&!r.pay||f==='wait'&&r.pay)return;
-let prev=db.y[Y-1]?.rows.find(x=>x.id===id),line=[r.n,nameOf(id)+'<small>'+esc(id)+'</small>'],status=todo(r)?badge(r.flag?'ตรวจยอด':r.terms?'รออนุมัติ':'ร่าง',true):r.pay?badge(r.pay.principal?(balance_(r)?'ต้น 10% + ดอกเบี้ย':'ปิดหนี้แล้ว'):'เฉพาะดอกเบี้ย'):badge(legacy(r)?'กู้แล้ว • ปี 2568':'อนุมัติแล้ว'),editBtn=year().closed||r.pay||r.snap||issued(r)?'ล็อกแล้ว':btn(todo(r)?'ตรวจสอบ':'แก้ไข','edit('+j+')')+(r.terms&&!r.flag?btn('อนุมัติ','approveLoan('+j+')','go'):'');
+let prev=db.y[Y-1]?.rows.find(x=>x.id===id),line=[r.n,nameOf(id)+'<small>'+esc(id)+'</small>'],status=todo(r)?badge(r.terms?.projected?'ตามแผน • รอรับชำระปีก่อน':r.flag?'ตรวจยอด':r.terms?'รออนุมัติ':'ร่าง',true):r.pay?badge(r.pay.principal?(balance_(r)?'ต้น 10% + ดอกเบี้ย':'ปิดหนี้แล้ว'):'เฉพาะดอกเบี้ย'):badge(legacy(r)?'กู้แล้ว • ปี 2568':'อนุมัติแล้ว'),editBtn=year().closed||r.pay||r.snap||issued(r)?'ล็อกแล้ว':btn(todo(r)?'ตรวจสอบ':'แก้ไข','edit('+j+')')+(r.terms?.start&&!r.terms.projected&&!r.flag?btn('อนุมัติ','approveLoan('+j+')','go'):'');
 if(T===0)line.push(money(r.v),money(interest_(r)),status,editBtn);
 if(T===2)line.push(money(r.v)+(r.terms?.start?'<small>'+r.terms.rate+'% • '+dt(r.terms.start)+' – '+dt(r.terms.end)+'</small>':''),db.y[Y-1]?money(r.v-(prev?.v||0)):'—',r.g.map(nameOf).join('<br>')||'ยังไม่เลือก',status,editBtn);
 if(T===3)line.push(money(interest_(r)),r.pay?money(r.pay.principal):'—',money(balance_(r)),r.pay?dt(r.pay.date):'—',r.pay||!issued(r)||year().closed?status:btn('รับชำระ','pay('+j+')','go'));
@@ -444,8 +444,8 @@ function deleteDraftYear(){
 }
 function openYear(){
  if(Y!==Math.max(...Object.keys(db.y).map(Number)))return alert('กรุณาเลือกปีล่าสุดก่อนเปิดปีใหม่');
- const carry=rows().filter(r=>r.pay&&balance_(r)>0)
- const summary='<p>ยอดยกมาจากรายการที่รับชำระแล้ว '+carry.length+' ราย<br>เงินต้นคงเหลือ <b>'+money(add(carry,balance_))+'</b> บาท<br>ดอกเบี้ยเท่าปีแรก <b>'+money(add(carry,r=>carry_(db,Y+1,r.id).fixed))+'</b> บาท</p>'
+ const carry=rows().map(r=>carry_(db,Y+1,r.id,bank)).filter(Boolean)
+ const summary='<p>ยกยอด '+carry.length+' ราย • เงินต้น <b>'+money(add(carry,c=>c.balance))+'</b> บาท<br>ดอกเบี้ยปีแรก <b>'+money(add(carry,c=>c.fixed))+'</b> บาท</p>'+(bank==='baac'?'<small>ลดต้นปีละ 10% ของยอดแรกกู้ • '+carry.filter(c=>c.projected).length+' รายเป็นยอดตามแผน ยังไม่ถือว่ารับชำระ</small>':'')
  modal('เปิดปี '+(Y+1),summary+'<label>รายชื่อผู้กู้<select name=source><option value=copy>ยกยอดคงเหลือและร่างที่ยังไม่อนุมัติจากปี '+Y+' เป็นร่าง</option><option value=empty>เริ่มว่าง เลือกผู้กู้จากทะเบียนกลางภายหลัง</option></select></label><p>ข้ามผู้ที่ปิดหนี้แล้วเมื่อยกยอด ใช้ทะเบียนกลางร่วมกันทุกปี เลขสัญญาเริ่มที่ 1 เลือกผู้ค้ำ 2 คนใหม่ และเริ่มบันทึกการชำระใหม่</p><small>ข้อมูลส่วนบุคคลปีใหม่เริ่มจากทะเบียนกลาง</small>',f=>send({k:'new',empty:f.source==='empty'}))
 }
 function dates(){modal('วันที่เริ่มต้นสำหรับร่างใหม่',field('วันทำสัญญา / เริ่มชำระ','s',year().s,'date')+field('ครบกำหนด','e',year().e,'date'),f=>send({k:'dates',...f}))}
